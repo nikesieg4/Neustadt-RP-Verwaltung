@@ -1,0 +1,22 @@
+name = "neustadt-rp-verwaltung"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Markdown-Dateien aus content/ werden als Text in den Bot eingebaut.
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallthrough = true
+
+[vars]
+# Diese Werte sind nicht geheim. Der Bot-Token kommt NUR als Secret (GitHub -> Cloudflare).
+DISCORD_APPLICATION_ID = "1579167312236388374"
+DISCORD_PUBLIC_KEY = "00cbd6c90d6c5ed64b331dcb7a966d5f5aaa09e5560730e3153c5f3f243d0126"
+DISCORD_GUILD_ID = "1578886163291185295"
+DEFAULT_SERVER_CODE = "1bar2f7f"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "neustadt-rp-verwaltung"
+database_id = "71518f6c-9d60-45ca-b857-f6ff020a964e"
+migrations_dir = "migrations"

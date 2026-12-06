@@ -1,0 +1,46 @@
+import type { Env } from "./env";
+import { hasPerm, Perm, type Interaction } from "./discord";
+
+/** Alle Einstellungen, die man mit /einstellungen setzen kann. */
+export const CONFIG_KEYS = {
+  team_rolle: "Team-Rolle (darf Tickets sehen, Bewerbungen bearbeiten, RP starten)",
+  ticket_kategorie: "Kategorie, in der Ticket-Kanäle erstellt werden",
+  log_kanal: "Log-Kanal (Ticket-Protokolle, Bewerbungsentscheidungen)",
+  bewerbung_kanal: "Kanal, in dem neue Bewerbungen zur Prüfung landen",
+  rp_kanal: "Kanal für die RP-Start-Ankündigung",
+  rp_ping_rolle: "Rolle, die beim RP-Start gepingt wird",
+  server_code: "Server-Code für die RP-Start-Nachricht",
+} as const;
+export type ConfigKey = keyof typeof CONFIG_KEYS | `bewerbung_rolle_${string}`;
+
+export async function getConfig(env: Env, guildId: string): Promise<Record<string, string>> {
+  const { results } = await env.DB.prepare("SELECT key, value FROM config WHERE guild_id = ?")
+    .bind(guildId)
+    .all<{ key: string; value: string }>();
+  const out: Record<string, string> = {};
+  for (const r of results) out[r.key] = r.value;
+  return out;
+}
+
+export async function setConfig(env: Env, guildId: string, key: ConfigKey, value: string | null) {
+  if (value === null) {
+    await env.DB.prepare("DELETE FROM config WHERE guild_id = ? AND key = ?").bind(guildId, key).run();
+  } else {
+    await env.DB.prepare(
+      "INSERT INTO config (guild_id, key, value) VALUES (?, ?, ?) ON CONFLICT(guild_id, key) DO UPDATE SET value = excluded.value",
+    )
+      .bind(guildId, key, value)
+      .run();
+  }
+}
+
+/** Team = hat die Team-Rolle oder "Server verwalten"/Admin. */
+export function isTeam(i: Interaction, cfg: Record<string, string>): boolean {
+  if (hasPerm(i, Perm.MANAGE_GUILD)) return true;
+  const role = cfg.team_rolle;
+  return !!role && (i.member?.roles ?? []).includes(role);
+}
+
+export function serverCode(env: Env, cfg: Record<string, string>): string {
+  return cfg.server_code || env.DEFAULT_SERVER_CODE;
+}

@@ -1,0 +1,36 @@
+import regelwerk from "../content/regelwerk.md";
+import serverinfo from "../content/serverinfo.md";
+import bewerbungData from "../content/bewerbung.json";
+import ticketData from "../content/tickets.json";
+
+export const INFO_TEXTS: Record<string, { title: string; text: string }> = {
+  regelwerk: { title: "Regelwerk", text: regelwerk },
+  serverinfo: { title: "Server-Infos", text: serverinfo },
+};
+
+export interface Frage {
+  id: string;
+  frage: string;
+  typ: "kurz" | "lang";
+  max?: number;
+}
+export interface Bereich {
+  id: string;
+  name: string;
+  emoji?: string;
+  beschreibung?: string;
+  fragen: Frage[];
+}
+export interface TicketArt {
+  id: string;
+  name: string;
+  emoji?: string;
+  stil?: number;
+  beschreibung?: string;
+}
+
+export const BEREICHE: Bereich[] = (bewerbungData as { bereiche: Bereich[] }).bereiche;
+export const TICKET_ARTEN: TicketArt[] = (ticketData as { arten: TicketArt[] }).arten;
+
+export const findBereich = (id: string) => BEREICHE.find((b) => b.id === id);
+export const findTicketArt = (id: string) => TICKET_ARTEN.find((t) => t.id === id);

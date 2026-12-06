@@ -1,0 +1,9 @@
+{
+  "_hinweis": "Ticket-Arten für das Ticket-Panel. Höchstens 5. id nicht ändern, wenn schon Tickets existieren. stil: 1 blau, 2 grau, 3 grün, 4 rot.",
+  "arten": [
+    { "id": "support", "name": "Allgemeiner Support", "emoji": "❓", "stil": 1, "beschreibung": "Fragen und Hilfe rund um den Server." },
+    { "id": "beschwerde", "name": "Spielerbeschwerde", "emoji": "⚠️", "stil": 4, "beschreibung": "Regelverstoß eines Spielers melden." },
+    { "id": "entbannung", "name": "Entbannung", "emoji": "🔓", "stil": 2, "beschreibung": "Antrag auf Aufhebung einer Strafe." },
+    { "id": "fraktion", "name": "Fraktionsanliegen", "emoji": "🚨", "stil": 3, "beschreibung": "Anliegen an Polizei, Feuerwehr oder Rettungsdienst." }
+  ]
+}

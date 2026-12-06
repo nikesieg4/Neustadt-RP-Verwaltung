@@ -1,0 +1,91 @@
+import type { Env } from "./env";
+import { InteractionType, json, reply, ResponseType, type Interaction } from "./discord";
+import { verifyDiscordRequest } from "./verify";
+import { handleApi } from "./api";
+import { handlePosten } from "./handlers/posten";
+import { handleEinstellungen } from "./handlers/einstellungen";
+import { handleRp } from "./handlers/rp";
+import { claimTicket, closeTicket, deleteTicket, openTicketButton, reopenTicket, submitTicketModal, ticketCommand } from "./handlers/tickets";
+import { acceptButton, rejectButton, rejectModal, showApplicationForm, statusCommand, submitApplicationModal } from "./handlers/bewerbung";
+
+export default {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(req.url);
+
+    if (url.pathname.startsWith("/api/")) return handleApi(req, env, url);
+
+    if (req.method === "GET" && url.pathname === "/") {
+      return new Response("Neustadt RP Verwaltungsbot läuft ✅", { headers: { "content-type": "text/plain;charset=UTF-8" } });
+    }
+
+    if (req.method !== "POST" || (url.pathname !== "/" && url.pathname !== "/interactions")) {
+      return new Response("Not found", { status: 404 });
+    }
+
+    const body = await req.text();
+    const valid = await verifyDiscordRequest(
+      env.DISCORD_PUBLIC_KEY,
+      req.headers.get("x-signature-ed25519"),
+      req.headers.get("x-signature-timestamp"),
+      body,
+    );
+    if (!valid) return new Response("Ungültige Signatur", { status: 401 });
+
+    const i = JSON.parse(body) as Interaction;
+    if (i.type === InteractionType.PING) return json({ type: ResponseType.PONG });
+    if (!i.guild_id) return reply("Dieser Bot funktioniert nur auf dem Neustadt-RP-Server.");
+
+    try {
+      return await route(env, ctx, i);
+    } catch (err) {
+      console.error(err);
+      return reply("❌ Da ist etwas schiefgelaufen. Bitte versuch es nochmal oder melde es dem Team.");
+    }
+  },
+} satisfies ExportedHandler<Env>;
+
+async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<Response> {
+  if (i.type === InteractionType.APPLICATION_COMMAND) {
+    const sub = i.data.options?.[0]?.name;
+    switch (i.data.name) {
+      case "posten":
+        return handlePosten(env, ctx, i);
+      case "einstellungen":
+        return handleEinstellungen(env, i);
+      case "ticket":
+        return ticketCommand(env, ctx, i);
+      case "bewerbung":
+        if (sub === "status") return statusCommand(env, i);
+        return showApplicationForm(env, i, i.data.options[0].options[0].value);
+      case "rp":
+        return handleRp(env, ctx, i, sub === "ende" ? "end" : "start");
+    }
+    return reply("Unbekannter Befehl.");
+  }
+
+  if (i.type === InteractionType.MESSAGE_COMPONENT || i.type === InteractionType.MODAL_SUBMIT) {
+    const [area, action, arg] = String(i.data.custom_id).split(":");
+    const isModal = i.type === InteractionType.MODAL_SUBMIT;
+
+    if (area === "ticket") {
+      if (action === "open") return openTicketButton(env, i, arg);
+      if (action === "modal" && isModal) return submitTicketModal(env, ctx, i, arg);
+      if (action === "claim") return claimTicket(env, i);
+      if (action === "close") return closeTicket(env, ctx, i);
+      if (action === "reopen") return reopenTicket(env, ctx, i);
+      if (action === "delete") return deleteTicket(env, ctx, i);
+    }
+    if (area === "bewerbung") {
+      if (action === "select") return showApplicationForm(env, i, i.data.values?.[0]);
+      if (action === "modal" && isModal) return submitApplicationModal(env, ctx, i, arg);
+      if (action === "accept") return acceptButton(env, ctx, i, Number(arg));
+      if (action === "reject") return rejectButton(env, i, Number(arg));
+      if (action === "rejectmodal" && isModal) return rejectModal(env, ctx, i, Number(arg));
+    }
+    if (area === "rp") {
+      if (action === "start") return handleRp(env, ctx, i, "start");
+      if (action === "end") return handleRp(env, ctx, i, "end");
+    }
+  }
+  return reply("Diese Aktion kenne ich nicht (mehr).");
+}

@@ -1,0 +1,262 @@
+import type { Env } from "../env";
+import {
+  button, ButtonStyle, Colors, deferred, discord, displayName, json, modal, modalValues, Perm, reply, ResponseType, row,
+  userId, type Interaction,
+} from "../discord";
+import { getConfig, isTeam } from "../config";
+import { findTicketArt } from "../content";
+import { log } from "./log";
+
+const USER_ALLOW = Perm.VIEW_CHANNEL | Perm.SEND_MESSAGES | Perm.READ_MESSAGE_HISTORY | Perm.ATTACH_FILES | Perm.EMBED_LINKS;
+const TEAM_ALLOW = USER_ALLOW | Perm.MANAGE_MESSAGES;
+const MAX_OPEN_PER_USER = 2;
+
+interface Ticket {
+  id: number;
+  guild_id: string;
+  channel_id: string;
+  user_id: string;
+  user_name: string;
+  category: string;
+  subject: string;
+  description: string;
+  status: string;
+  claimed_by: string | null;
+  created_at: string;
+}
+
+const pad = (n: number) => String(n).padStart(4, "0");
+const slug = (s: string) =>
+  s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 20) || "user";
+
+async function ticketByChannel(env: Env, channelId?: string) {
+  if (!channelId) return null;
+  return env.DB.prepare("SELECT * FROM tickets WHERE channel_id = ? AND status != 'geloescht'").bind(channelId).first<Ticket>();
+}
+
+/** Knopf "Ticket öffnen" → Formular anzeigen. */
+export async function openTicketButton(env: Env, i: Interaction, art: string): Promise<Response> {
+  const t = findTicketArt(art);
+  if (!t) return reply("❌ Diese Ticket-Art gibt es nicht mehr. Bitte das Panel neu posten.");
+  const open = await env.DB.prepare("SELECT channel_id FROM tickets WHERE guild_id = ? AND user_id = ? AND status = 'offen'")
+    .bind(i.guild_id, userId(i))
+    .all<{ channel_id: string }>();
+  if (open.results.length >= MAX_OPEN_PER_USER) {
+    return reply(`ℹ️ Du hast schon ${open.results.length} offene Tickets: ${open.results.map((r) => `<#${r.channel_id}>`).join(", ")}`);
+  }
+  return modal(`ticket:modal:${art}`, `${t.emoji ?? "🎫"} ${t.name}`, [
+    { custom_id: "betreff", label: "Betreff", style: 1, required: true, max_length: 100, placeholder: "Kurz: Worum geht es?" },
+    {
+      custom_id: "beschreibung", label: "Beschreibung", style: 2, required: true, max_length: 1500,
+      placeholder: "Beschreibe dein Anliegen so genau wie möglich (Namen, Zeit, Beweise …).",
+    },
+  ]);
+}
+
+/** Formular abgeschickt → Ticket-Kanal erstellen. */
+export function submitTicketModal(env: Env, ctx: ExecutionContext, i: Interaction, art: string): Response {
+  const values = modalValues(i);
+  return deferred(env, ctx, i, async () => {
+    const t = findTicketArt(art);
+    const guildId = i.guild_id!;
+    const uid = userId(i);
+    const cfg = await getConfig(env, guildId);
+
+    const row1 = await env.DB.prepare(
+      "INSERT INTO tickets (guild_id, user_id, user_name, category, subject, description) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+    )
+      .bind(guildId, uid, displayName(i), art, values.betreff, values.beschreibung)
+      .first<{ id: number }>();
+    const id = row1!.id;
+
+    const overwrites: unknown[] = [
+      { id: guildId, type: 0, deny: Perm.VIEW_CHANNEL.toString() },
+      { id: uid, type: 1, allow: USER_ALLOW.toString() },
+      { id: env.DISCORD_APPLICATION_ID, type: 1, allow: TEAM_ALLOW.toString() },
+    ];
+    if (cfg.team_rolle) overwrites.push({ id: cfg.team_rolle, type: 0, allow: TEAM_ALLOW.toString() });
+
+    let channel: { id: string };
+    try {
+      channel = await discord(env, "POST", `/guilds/${guildId}/channels`, {
+        name: `ticket-${pad(id)}-${slug(displayName(i))}`,
+        type: 0,
+        parent_id: cfg.ticket_kategorie || undefined,
+        topic: `${t?.name ?? art} • ${values.betreff} • Ersteller: ${displayName(i)} (${uid})`.slice(0, 1024),
+        permission_overwrites: overwrites,
+      }, `Ticket #${id} von ${displayName(i)}`);
+    } catch (err) {
+      await env.DB.prepare("DELETE FROM tickets WHERE id = ?").bind(id).run();
+      throw err;
+    }
+    await env.DB.prepare("UPDATE tickets SET channel_id = ? WHERE id = ?").bind(channel.id, id).run();
+
+    await discord(env, "POST", `/channels/${channel.id}/messages`, {
+      content: `<@${uid}>${cfg.team_rolle ? ` <@&${cfg.team_rolle}>` : ""}`,
+      allowed_mentions: { users: [uid], roles: cfg.team_rolle ? [cfg.team_rolle] : [] },
+      embeds: [
+        {
+          title: `${t?.emoji ?? "🎫"} Ticket #${pad(id)}: ${t?.name ?? art}`,
+          description: `Hallo <@${uid}>, danke für dein Ticket! Das Team meldet sich so schnell wie möglich.\n\n**Betreff:** ${values.betreff}\n\n**Beschreibung:**\n${values.beschreibung}`,
+          color: Colors.BLUE,
+          footer: { text: "Neustadt RP • Support" },
+          timestamp: new Date().toISOString(),
+        },
+      ],
+      components: [
+        row(
+          button("ticket:claim", "Übernehmen", ButtonStyle.PRIMARY, "📌"),
+          button("ticket:close", "Schließen", ButtonStyle.DANGER, "🔒"),
+        ),
+      ],
+    });
+    await log(env, cfg, {
+      title: `🎫 Ticket #${pad(id)} eröffnet`,
+      description: `<@${uid}> • ${t?.name ?? art} • <#${channel.id}>\n**Betreff:** ${values.betreff}`,
+      color: Colors.BLUE,
+    });
+    return `✅ Dein Ticket wurde erstellt: <#${channel.id}>`;
+  });
+}
+
+export async function claimTicket(env: Env, i: Interaction): Promise<Response> {
+  const ticket = await ticketByChannel(env, i.channel_id);
+  if (!ticket) return reply("❌ Das ist kein Ticket-Kanal.");
+  const cfg = await getConfig(env, i.guild_id!);
+  if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Tickets übernehmen.");
+  await env.DB.prepare("UPDATE tickets SET claimed_by = ? WHERE id = ?").bind(userId(i), ticket.id).run();
+  return reply({ content: `📌 <@${userId(i)}> kümmert sich jetzt um dieses Ticket.` }, false);
+}
+
+export async function closeTicket(env: Env, ctx: ExecutionContext, i: Interaction): Promise<Response> {
+  const ticket = await ticketByChannel(env, i.channel_id);
+  if (!ticket) return reply("❌ Das ist kein Ticket-Kanal.");
+  if (ticket.status !== "offen") return reply("ℹ️ Dieses Ticket ist schon geschlossen.");
+  const cfg = await getConfig(env, i.guild_id!);
+  const team = isTeam(i, cfg);
+  if (!team && ticket.user_id !== userId(i)) return reply("⛔ Nur der Ersteller oder das Team kann das Ticket schließen.");
+
+  return deferred(env, ctx, i, async () => {
+    await discord(env, "PUT", `/channels/${ticket.channel_id}/permissions/${ticket.user_id}`, {
+      type: 1, allow: (Perm.READ_MESSAGE_HISTORY).toString(), deny: Perm.SEND_MESSAGES.toString(),
+    });
+    await env.DB.prepare("UPDATE tickets SET status = 'geschlossen', closed_at = datetime('now'), closed_by = ? WHERE id = ?")
+      .bind(userId(i), ticket.id)
+      .run();
+    await discord(env, "PATCH", `/channels/${ticket.channel_id}`, { name: `geschlossen-${pad(ticket.id)}` }).catch(() => {});
+    await log(env, cfg, {
+      title: `🔒 Ticket #${pad(ticket.id)} geschlossen`,
+      description: `von <@${userId(i)}> • Ersteller <@${ticket.user_id}> • <#${ticket.channel_id}>`,
+      color: Colors.ORANGE,
+    });
+    return {
+      embeds: [
+        {
+          title: "🔒 Ticket geschlossen",
+          description: `Geschlossen von <@${userId(i)}>. Der Ersteller kann nicht mehr schreiben.\nDas Team kann das Ticket wieder öffnen oder löschen (mit Protokoll im Log-Kanal).`,
+          color: Colors.ORANGE,
+        },
+      ],
+      components: [
+        row(
+          button("ticket:reopen", "Wieder öffnen", ButtonStyle.SECONDARY, "🔓"),
+          button("ticket:delete", "Löschen", ButtonStyle.DANGER, "🗑️"),
+        ),
+      ],
+    };
+  }, false);
+}
+
+export async function reopenTicket(env: Env, ctx: ExecutionContext, i: Interaction): Promise<Response> {
+  const ticket = await ticketByChannel(env, i.channel_id);
+  if (!ticket) return reply("❌ Das ist kein Ticket-Kanal.");
+  const cfg = await getConfig(env, i.guild_id!);
+  if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Tickets wieder öffnen.");
+  if (ticket.status === "offen") return reply("ℹ️ Das Ticket ist schon offen.");
+  return deferred(env, ctx, i, async () => {
+    await discord(env, "PUT", `/channels/${ticket.channel_id}/permissions/${ticket.user_id}`, { type: 1, allow: USER_ALLOW.toString() });
+    await env.DB.prepare("UPDATE tickets SET status = 'offen', closed_at = NULL, closed_by = NULL WHERE id = ?").bind(ticket.id).run();
+    await discord(env, "PATCH", `/channels/${ticket.channel_id}`, { name: `ticket-${pad(ticket.id)}-${slug(ticket.user_name ?? "")}` }).catch(() => {});
+    return {
+      content: `🔓 Ticket wieder geöffnet von <@${userId(i)}>. <@${ticket.user_id}> kann wieder schreiben.`,
+      components: [row(button("ticket:close", "Schließen", ButtonStyle.DANGER, "🔒"))],
+    };
+  }, false);
+}
+
+export async function deleteTicket(env: Env, ctx: ExecutionContext, i: Interaction): Promise<Response> {
+  const ticket = await ticketByChannel(env, i.channel_id);
+  if (!ticket) return reply("❌ Das ist kein Ticket-Kanal.");
+  const cfg = await getConfig(env, i.guild_id!);
+  if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Tickets löschen.");
+
+  ctx.waitUntil(
+    (async () => {
+      const transcript = await buildTranscript(env, ticket);
+      await log(
+        env,
+        cfg,
+        {
+          title: `🗑️ Ticket #${pad(ticket.id)} gelöscht`,
+          description: `von <@${userId(i)}> • Ersteller <@${ticket.user_id}> • ${findTicketArt(ticket.category)?.name ?? ticket.category}\n**Betreff:** ${ticket.subject}${ticket.claimed_by ? `\n**Bearbeitet von:** <@${ticket.claimed_by}>` : ""}`,
+          color: Colors.RED,
+        },
+        [{ name: `ticket-${pad(ticket.id)}.txt`, content: transcript }],
+      );
+      await env.DB.prepare("UPDATE tickets SET status = 'geloescht' WHERE id = ?").bind(ticket.id).run();
+      await new Promise((r) => setTimeout(r, 3000));
+      await discord(env, "DELETE", `/channels/${ticket.channel_id}`, undefined, `Ticket #${ticket.id} gelöscht von ${displayName(i)}`);
+    })().catch((err) => console.error(err)),
+  );
+  return json({
+    type: ResponseType.CHANNEL_MESSAGE,
+    data: { content: "🗑️ Ticket wird gelöscht. Das Protokoll landet im Log-Kanal." },
+  });
+}
+
+async function buildTranscript(env: Env, ticket: Ticket): Promise<string> {
+  const all: any[] = [];
+  let before: string | undefined;
+  for (let page = 0; page < 10; page++) {
+    const batch = await discord<any[]>(
+      env, "GET", `/channels/${ticket.channel_id}/messages?limit=100${before ? `&before=${before}` : ""}`,
+    ).catch(() => []);
+    all.push(...batch);
+    if (batch.length < 100) break;
+    before = batch[batch.length - 1].id;
+  }
+  all.reverse();
+  const lines = [
+    `Ticket #${pad(ticket.id)} – ${findTicketArt(ticket.category)?.name ?? ticket.category}`,
+    `Ersteller: ${ticket.user_name} (${ticket.user_id})`,
+    `Erstellt: ${ticket.created_at} UTC`,
+    `Betreff: ${ticket.subject}`,
+    "".padEnd(60, "="),
+  ];
+  for (const m of all) {
+    const time = m.timestamp?.replace("T", " ").slice(0, 16);
+    const name = m.author?.global_name || m.author?.username;
+    let text = m.content ?? "";
+    for (const e of m.embeds ?? []) text += `\n  [Embed] ${e.title ?? ""} ${e.description ?? ""}`.trimEnd();
+    for (const a of m.attachments ?? []) text += `\n  [Anhang] ${a.url}`;
+    lines.push(`[${time}] ${name}: ${text}`);
+  }
+  return lines.join("\n");
+}
+
+/** /ticket hinzufuegen|entfernen|schliessen */
+export async function ticketCommand(env: Env, ctx: ExecutionContext, i: Interaction): Promise<Response> {
+  const sub = i.data.options?.[0];
+  if (sub?.name === "schliessen") return closeTicket(env, ctx, i);
+  const ticket = await ticketByChannel(env, i.channel_id);
+  if (!ticket) return reply("❌ Bitte im Ticket-Kanal benutzen.");
+  const cfg = await getConfig(env, i.guild_id!);
+  if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Personen hinzufügen oder entfernen.");
+  const target: string = sub.options[0].value;
+  if (sub.name === "hinzufuegen") {
+    await discord(env, "PUT", `/channels/${ticket.channel_id}/permissions/${target}`, { type: 1, allow: USER_ALLOW.toString() });
+    return reply({ content: `➕ <@${target}> wurde zum Ticket hinzugefügt.`, allowed_mentions: { users: [target] } }, false);
+  }
+  await discord(env, "DELETE", `/channels/${ticket.channel_id}/permissions/${target}`);
+  return reply(`➖ <@${target}> wurde aus dem Ticket entfernt.`, false);
+}

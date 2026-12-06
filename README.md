@@ -1,0 +1,80 @@
+# Neustadt RP – Verwaltungsbot
+
+Discord-Bot für **Neustadt RP** (Notruf Hamburg). Läuft komplett auf **Cloudflare Workers** (kein eigener Server nötig) und wird bei **jedem Push auf `main` automatisch aktualisiert**.
+
+## Was der Bot kann
+
+| Bereich | Was passiert |
+|---|---|
+| 🎫 **Tickets** | Panel mit Knöpfen (Support, Beschwerde, Entbannung, Fraktion). Formular → privater Ticket-Kanal für Spieler + Team. Übernehmen, Schließen, Wieder öffnen, Löschen mit Protokoll (.txt) im Log-Kanal. `/ticket hinzufuegen`, `/ticket entfernen`. |
+| 📝 **Bewerbungen** | Panel mit Auswahl (Polizei, Feuerwehr, Rettungsdienst, Serverteam) oder `/bewerbung starten`. Bewerbung landet im Bewerbungs-Kanal mit **Annehmen/Ablehnen**. Bewerber bekommt eine DM, bei Annahme optional automatisch eine Rolle. `/bewerbung status`. Web-API für die spätere Webseite: [docs/API.md](docs/API.md). |
+| 📜 **Regelwerk & Infos** | `/posten was:Regelwerk` bzw. `Server-Infos`. Erneutes Posten im selben Kanal ersetzt die alte Version. |
+| 🚨 **RP-Start** | `/posten was:RP-Start-Panel` im Verwaltungskanal. Knopf **RP starten** postet die Ankündigung mit Server-Code `1bar2f7f` (+ Ping) in den RP-Kanal, **RP beenden** markiert sie als beendet. Nur fürs Team. |
+| ⚙️ **Einstellungen** | `/einstellungen …` für Team-Rolle, Kanäle, Ping-Rolle, Server-Code und Rollen pro Bewerbungsbereich. `/einstellungen anzeigen` zeigt alles. |
+
+## Texte ändern (ohne Programmieren)
+
+Alles liegt im Ordner [`content/`](content):
+
+- `regelwerk.md` – das Regelwerk (`#` = Titel, `##` = Abschnitt)
+- `serverinfo.md` – Willkommens-/Info-Text
+- `bewerbung.json` – Bewerbungsbereiche und Fragen (max. 5 Fragen, je max. 45 Zeichen)
+- `tickets.json` – Ticket-Arten (max. 5)
+
+Datei auf GitHub bearbeiten → speichern (Commit auf `main`) → nach ca. 1 Minute ist der Bot aktualisiert. Danach im Discord nochmal `/posten` ausführen, damit die neue Version im Kanal steht.
+
+## Einrichtung (einmalig)
+
+### 1. Discord-Bot vorbereiten
+1. <https://discord.com/developers/applications> → deine Anwendung öffnen.
+2. **Bot** → **Reset Token** → Token kopieren (niemandem zeigen, nicht in den Chat posten!).
+3. **Installation** (oder OAuth2) → Bot mit diesem Link einladen:
+   `https://discord.com/oauth2/authorize?client_id=1579167312236388374&scope=bot+applications.commands&permissions=268692496`
+
+### 2. Cloudflare-Token erstellen
+1. <https://dash.cloudflare.com/profile/api-tokens> → **Create Token** → Vorlage **Edit Cloudflare Workers**.
+2. Bei *Permissions* zusätzlich **Account → D1 → Edit** hinzufügen.
+3. Token erstellen und kopieren.
+4. Deine **Account ID** steht im Cloudflare-Dashboard unter *Workers & Pages* rechts in der Seitenleiste.
+
+### 3. Secrets in GitHub eintragen
+GitHub-Repo → **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Name | Inhalt |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Token aus Schritt 2 |
+| `CLOUDFLARE_ACCOUNT_ID` | Account ID aus Schritt 2 |
+| `DISCORD_BOT_TOKEN` | Bot-Token aus Schritt 1 |
+| `API_KEY` | *(optional, für die Webseite)* ein langes zufälliges Passwort |
+
+Dann **Actions → Deploy auf Cloudflare → Run workflow** (oder einfach etwas pushen).
+
+### 4. Discord mit dem Bot verbinden
+1. In Cloudflare unter *Workers & Pages → neustadt-rp-verwaltung* die URL kopieren (z. B. `https://neustadt-rp-verwaltung.DEINNAME.workers.dev`).
+2. Discord Developer Portal → **General Information → Interactions Endpoint URL** → URL eintragen → **Save**. (Discord testet die URL sofort, es muss grün speichern.)
+
+### 5. Im Discord einstellen
+Als Admin im Server:
+```
+/einstellungen team-rolle rolle:@Team
+/einstellungen ticket-kategorie kategorie:TICKETS
+/einstellungen log-kanal kanal:#bot-log
+/einstellungen bewerbungs-kanal kanal:#bewerbungen-prüfen
+/einstellungen rp-kanal kanal:#rp-ankündigungen
+/einstellungen rp-ping-rolle rolle:@RP-Ping
+/einstellungen bewerbungs-rolle bereich:Polizei rolle:@Polizei   (je Bereich)
+
+/posten was:Regelwerk            (im Regelwerk-Kanal)
+/posten was:Server-Infos         (im Info-Kanal)
+/posten was:Ticket-Panel         (im Support-Kanal)
+/posten was:Bewerbungs-Panel     (im Bewerbungs-Kanal)
+/posten was:RP-Start-Panel       (im Verwaltungskanal)
+```
+Wichtig: Die Rolle des Bots muss in den Server-Einstellungen **über** den Rollen stehen, die er bei Bewerbungen vergeben soll.
+
+## Technik
+
+- `src/` – Worker (TypeScript), Discord-Interaktionen über HTTP (`POST /`)
+- `migrations/` – D1-Datenbank (Tickets, Bewerbungen, Einstellungen, RP-Sessions)
+- `.github/workflows/deploy.yml` – Auto-Deploy: Migrationen → `wrangler deploy` → Secrets → Slash-Commands
+- Lokal testen: `npm install`, `.dev.vars` mit `DISCORD_BOT_TOKEN=…` anlegen, `npx wrangler d1 migrations apply DB --local`, `npm run dev`
