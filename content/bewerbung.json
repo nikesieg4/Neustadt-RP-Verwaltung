@@ -1,56 +1,42 @@
 {
-  "_hinweis": "Pro Bereich höchstens 5 Fragen (Discord-Formular-Limit). id nicht ändern, wenn schon Bewerbungen existieren. max: maximale Zeichen (höchstens 4000).",
+  "_hinweis": "Bewerbungen fürs Serverteam. Weitere Bereiche (z. B. Supporter/Moderator) kann man hier ergänzen. Höchstens 5 Fragen, je max. 45 Zeichen. id nicht ändern, wenn schon Bewerbungen existieren. max: maximale Zeichen.",
   "bereiche": [
-    {
-      "id": "polizei",
-      "name": "Polizei",
-      "emoji": "🚓",
-      "beschreibung": "Streifendienst, Verkehrskontrollen und Einsätze der Polizei Hamburg.",
-      "fragen": [
-        { "id": "alter", "frage": "Wie alt bist du?", "typ": "kurz", "max": 3 },
-        { "id": "erfahrung", "frage": "Welche RP-Erfahrung hast du schon?", "typ": "lang", "max": 1000 },
-        { "id": "motivation", "frage": "Warum willst du zur Polizei?", "typ": "lang", "max": 1200 },
-        { "id": "situation", "frage": "Verfolgungsjagd endet im Unfall. Was tust du?", "typ": "lang", "max": 1200 },
-        { "id": "aktivitaet", "frage": "Wie oft und wann bist du aktiv?", "typ": "kurz", "max": 200 }
-      ]
-    },
-    {
-      "id": "feuerwehr",
-      "name": "Feuerwehr",
-      "emoji": "🚒",
-      "beschreibung": "Brandbekämpfung, technische Hilfe und Rettung.",
-      "fragen": [
-        { "id": "alter", "frage": "Wie alt bist du?", "typ": "kurz", "max": 3 },
-        { "id": "erfahrung", "frage": "Welche RP-Erfahrung hast du schon?", "typ": "lang", "max": 1000 },
-        { "id": "motivation", "frage": "Warum willst du zur Feuerwehr?", "typ": "lang", "max": 1200 },
-        { "id": "situation", "frage": "Wohnungsbrand, Person vermisst. Was tust du?", "typ": "lang", "max": 1200 },
-        { "id": "aktivitaet", "frage": "Wie oft und wann bist du aktiv?", "typ": "kurz", "max": 200 }
-      ]
-    },
-    {
-      "id": "rettungsdienst",
-      "name": "Rettungsdienst",
-      "emoji": "🚑",
-      "beschreibung": "Notfallrettung, Krankentransport und Notarzt.",
-      "fragen": [
-        { "id": "alter", "frage": "Wie alt bist du?", "typ": "kurz", "max": 3 },
-        { "id": "erfahrung", "frage": "Welche RP-Erfahrung hast du schon?", "typ": "lang", "max": 1000 },
-        { "id": "motivation", "frage": "Warum willst du in den Rettungsdienst?", "typ": "lang", "max": 1200 },
-        { "id": "situation", "frage": "Unfall mit 3 Verletzten. Dein Vorgehen?", "typ": "lang", "max": 1200 },
-        { "id": "aktivitaet", "frage": "Wie oft und wann bist du aktiv?", "typ": "kurz", "max": 200 }
-      ]
-    },
     {
       "id": "team",
       "name": "Serverteam",
       "emoji": "🛡️",
       "beschreibung": "Support, Moderation und Organisation von Neustadt RP.",
       "fragen": [
-        { "id": "alter", "frage": "Wie alt bist du?", "typ": "kurz", "max": 3 },
-        { "id": "erfahrung", "frage": "Hast du schon Team-Erfahrung? Wo?", "typ": "lang", "max": 1000 },
-        { "id": "motivation", "frage": "Warum möchtest du ins Team?", "typ": "lang", "max": 1200 },
-        { "id": "situation", "frage": "Zwei Spieler streiten im Support. Was tun?", "typ": "lang", "max": 1200 },
-        { "id": "aktivitaet", "frage": "Wie viele Stunden pro Woche kannst du helfen?", "typ": "kurz", "max": 200 }
+        {
+          "id": "alter",
+          "frage": "Wie alt bist du?",
+          "typ": "kurz",
+          "max": 3
+        },
+        {
+          "id": "erfahrung",
+          "frage": "Hast du schon Team-Erfahrung? Wo?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "motivation",
+          "frage": "Warum möchtest du ins Team?",
+          "typ": "lang",
+          "max": 1200
+        },
+        {
+          "id": "situation",
+          "frage": "Zwei Spieler streiten im Support. Was tun?",
+          "typ": "lang",
+          "max": 1200
+        },
+        {
+          "id": "aktivitaet",
+          "frage": "Wie viele Stunden pro Woche kannst du helfen?",
+          "typ": "kurz",
+          "max": 200
+        }
       ]
     }
   ]

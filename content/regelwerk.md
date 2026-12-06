@@ -21,10 +21,9 @@ Willkommen bei **Neustadt RP**, dem Notruf-Hamburg-Roleplay-Server. Mit dem Beit
 5. Fluchtversuche müssen realistisch sein. Leave-to-escape ist verboten.
 
 ## §4 Fraktionen (Polizei, Feuerwehr, Rettungsdienst)
-1. Fraktionen dürfen nur nach angenommener Bewerbung gespielt werden.
-2. Einsatzfahrzeuge nur im Dienst und mit passender Rolle nutzen.
-3. Sondersignal nur bei echten Einsätzen.
-4. Anweisungen der Einsatzleitung im RP sind zu befolgen.
+1. Einsatzfahrzeuge nur im Dienst und mit passender Rolle nutzen.
+2. Sondersignal nur bei echten Einsätzen.
+3. Anweisungen der Einsatzleitung im RP sind zu befolgen.
 
 ## §5 RP-Start und Ablauf
 1. RP-Starts werden im Ankündigungskanal mit dem Server-Code bekanntgegeben.

@@ -7,7 +7,7 @@ Discord-Bot für **Neustadt RP** (Notruf Hamburg). Läuft komplett auf **Cloudfl
 | Bereich | Was passiert |
 |---|---|
 | 🎫 **Tickets** | Panel mit Knöpfen (Support, Beschwerde, Entbannung, Fraktion). Formular → privater Ticket-Kanal für Spieler + Team. Übernehmen, Schließen, Wieder öffnen, Löschen mit Protokoll (.txt) im Log-Kanal. `/ticket hinzufuegen`, `/ticket entfernen`. |
-| 📝 **Bewerbungen** | Panel mit Auswahl (Polizei, Feuerwehr, Rettungsdienst, Serverteam) oder `/bewerbung starten`. Bewerbung landet im Bewerbungs-Kanal mit **Annehmen/Ablehnen**. Bewerber bekommt eine DM, bei Annahme optional automatisch eine Rolle. `/bewerbung status`. Web-API für die spätere Webseite: [docs/API.md](docs/API.md). |
+| 📝 **Bewerbungen** | Bewerbung fürs **Serverteam**: Panel mit Knopf „Jetzt bewerben“ oder `/bewerbung starten`. Bewerbung landet im Bewerbungs-Kanal mit **Annehmen/Ablehnen**. Bewerber bekommt eine DM, bei Annahme optional automatisch eine Rolle. `/bewerbung status`. Web-API für die spätere Webseite: [docs/API.md](docs/API.md). |
 | 📜 **Regelwerk & Infos** | `/posten was:Regelwerk` bzw. `Server-Infos`. Erneutes Posten im selben Kanal ersetzt die alte Version. |
 | 🚨 **RP-Start** | `/posten was:RP-Start-Panel` im Verwaltungskanal. Knopf **RP starten** postet die Ankündigung mit Server-Code `1bar2f7f` (+ Ping) in den RP-Kanal, **RP beenden** markiert sie als beendet. Nur fürs Team. |
 | ⚙️ **Einstellungen** | `/einstellungen …` für Team-Rolle, Kanäle, Ping-Rolle, Server-Code und Rollen pro Bewerbungsbereich. `/einstellungen anzeigen` zeigt alles. |
@@ -18,7 +18,7 @@ Alles liegt im Ordner [`content/`](content):
 
 - `regelwerk.md` – das Regelwerk (`#` = Titel, `##` = Abschnitt)
 - `serverinfo.md` – Willkommens-/Info-Text
-- `bewerbung.json` – Bewerbungsbereiche und Fragen (max. 5 Fragen, je max. 45 Zeichen)
+- `bewerbung.json` – Fragen der Team-Bewerbung (max. 5 Fragen, je max. 45 Zeichen)
 - `tickets.json` – Ticket-Arten (max. 5)
 
 Datei auf GitHub bearbeiten → speichern (Commit auf `main`) → nach ca. 1 Minute ist der Bot aktualisiert. Danach im Discord nochmal `/posten` ausführen, damit die neue Version im Kanal steht.
@@ -62,7 +62,7 @@ Als Admin im Server:
 /einstellungen bewerbungs-kanal kanal:#bewerbungen-prüfen
 /einstellungen rp-kanal kanal:#rp-ankündigungen
 /einstellungen rp-ping-rolle rolle:@RP-Ping
-/einstellungen bewerbungs-rolle bereich:Polizei rolle:@Polizei   (je Bereich)
+/einstellungen bewerbungs-rolle bereich:Serverteam rolle:@Team
 
 /posten was:Regelwerk            (im Regelwerk-Kanal)
 /posten was:Server-Infos         (im Info-Kanal)

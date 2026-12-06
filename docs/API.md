@@ -16,7 +16,7 @@ Authorization: Bearer <API_KEY>
 ### `GET /api/bewerbung/bereiche` (öffentlich)
 Bereiche und Fragen, damit die Webseite ihr Formular automatisch baut (gleiche Quelle wie im Discord: `content/bewerbung.json`).
 ```json
-{ "bereiche": [ { "id": "polizei", "name": "Polizei", "emoji": "🚓", "beschreibung": "…",
+{ "bereiche": [ { "id": "team", "name": "Serverteam", "emoji": "🛡️", "beschreibung": "…",
   "fragen": [ { "id": "alter", "frage": "Wie alt bist du?", "typ": "kurz", "max": 3 } ] } ] }
 ```
 
@@ -25,7 +25,7 @@ Bereiche und Fragen, damit die Webseite ihr Formular automatisch baut (gleiche Q
 {
   "discord_user_id": "123456789012345678",
   "discord_name": "Max",
-  "bereich": "polizei",
+  "bereich": "team",
   "antworten": { "alter": "17", "erfahrung": "…", "motivation": "…", "situation": "…", "aktivitaet": "…" }
 }
 ```
@@ -41,7 +41,7 @@ Liste (neueste zuerst). Alle Filter optional.
 ### Bewerbungs-Objekt
 ```json
 {
-  "id": 12, "discord_user_id": "1234…", "discord_name": "Max", "quelle": "web", "bereich": "polizei",
+  "id": 12, "discord_user_id": "1234…", "discord_name": "Max", "quelle": "web", "bereich": "team",
   "antworten": [ { "id": "alter", "frage": "Wie alt bist du?", "antwort": "17" } ],
   "status": "offen | angenommen | abgelehnt", "status_text": "⏳ Offen",
   "bearbeitet_von": null, "begruendung": null,

@@ -50,11 +50,11 @@
   },
   {
     "name": "bewerbung",
-    "description": "Bewerbungen bei Neustadt RP.",
+    "description": "Bewerbung fürs Neustadt-RP-Serverteam.",
     "dm_permission": false,
     "options": [
-      { "type": 1, "name": "starten", "description": "Startet eine Bewerbung.", "options": [
-        { "type": 3, "name": "bereich", "description": "Wofür bewirbst du dich?", "required": true, "choices": "__BEREICHE__" }
+      { "type": 1, "name": "starten", "description": "Startet eine Bewerbung fürs Serverteam.", "options": [
+        { "type": 3, "name": "bereich", "description": "Wofür bewirbst du dich?", "required": false, "choices": "__BEREICHE__" }
       ] },
       { "type": 1, "name": "status", "description": "Zeigt den Status deiner Bewerbungen." }
     ]

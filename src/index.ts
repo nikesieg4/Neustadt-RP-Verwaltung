@@ -6,6 +6,7 @@ import { handlePosten } from "./handlers/posten";
 import { handleEinstellungen } from "./handlers/einstellungen";
 import { handleRp } from "./handlers/rp";
 import { claimTicket, closeTicket, deleteTicket, openTicketButton, reopenTicket, submitTicketModal, ticketCommand } from "./handlers/tickets";
+import { BEREICHE } from "./content";
 import { acceptButton, rejectButton, rejectModal, showApplicationForm, statusCommand, submitApplicationModal } from "./handlers/bewerbung";
 
 export default {
@@ -56,7 +57,7 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
         return ticketCommand(env, ctx, i);
       case "bewerbung":
         if (sub === "status") return statusCommand(env, i);
-        return showApplicationForm(env, i, i.data.options[0].options[0].value);
+        return showApplicationForm(env, i, i.data.options[0].options?.[0]?.value ?? BEREICHE[0].id);
       case "rp":
         return handleRp(env, ctx, i, sub === "ende" ? "end" : "start");
     }
@@ -76,6 +77,7 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
       if (action === "delete") return deleteTicket(env, ctx, i);
     }
     if (area === "bewerbung") {
+      if (action === "start") return showApplicationForm(env, i, arg);
       if (action === "select") return showApplicationForm(env, i, i.data.values?.[0]);
       if (action === "modal" && isModal) return submitApplicationModal(env, ctx, i, arg);
       if (action === "accept") return acceptButton(env, ctx, i, Number(arg));

@@ -37,14 +37,16 @@ export function buildPost(key: string): Record<string, unknown>[] {
       {
         embeds: [
           {
-            title: "📝 Bewerbungen",
-            description: `Du möchtest Teil einer Fraktion oder des Teams werden? Wähle unten einen Bereich und füll das Formular aus.\n\n${lines}\n\nDu bekommst eine Nachricht, sobald deine Bewerbung bearbeitet wurde.`,
+            title: "📝 Bewerbung fürs Serverteam",
+            description: `Du möchtest Teil des **Neustadt-RP-Serverteams** werden? Klick unten auf den Knopf und füll das Formular aus.\n\n${lines}\n\nDu bekommst eine Nachricht, sobald deine Bewerbung bearbeitet wurde.`,
             color: Colors.GREEN,
             footer: { text: "Neustadt RP • Bewerbungen" },
           },
         ],
         components: [
-          row({
+          BEREICHE.length === 1
+            ? row(button(`bewerbung:start:${BEREICHE[0].id}`, "Jetzt bewerben", ButtonStyle.SUCCESS, BEREICHE[0].emoji ?? "📝"))
+            : row({
             type: 3,
             custom_id: "bewerbung:select",
             placeholder: "Bereich auswählen …",
