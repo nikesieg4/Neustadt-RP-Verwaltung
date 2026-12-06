@@ -17,7 +17,6 @@ if (!token) {
 
 const bereiche = JSON.parse(readFileSync(new URL("content/bewerbung.json", root), "utf8")).bereiche;
 for (const b of bereiche) {
-  if (b.fragen.length > 5) throw new Error(`Bereich ${b.id}: höchstens 5 Fragen erlaubt.`);
   for (const f of b.fragen) if (f.frage.length > 45) throw new Error(`Frage zu lang (max. 45 Zeichen): "${f.frage}"`);
 }
 const choices = bereiche.map((b) => ({ name: b.name, value: b.id }));

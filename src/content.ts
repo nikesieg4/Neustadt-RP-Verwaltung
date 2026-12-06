@@ -13,6 +13,7 @@ export interface Frage {
   frage: string;
   typ: "kurz" | "lang";
   max?: number;
+  optional?: boolean;
 }
 export interface Bereich {
   id: string;

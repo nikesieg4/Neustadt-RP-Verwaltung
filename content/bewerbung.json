@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Bewerbungen fürs Serverteam. Weitere Bereiche (z. B. Supporter/Moderator) kann man hier ergänzen. Höchstens 5 Fragen, je max. 45 Zeichen. id nicht ändern, wenn schon Bewerbungen existieren. max: maximale Zeichen.",
+  "_hinweis": "Bewerbung fürs Serverteam. Discord zeigt je 5 Fragen pro Formular-Teil (15 Fragen = 3 Teile). Jede Frage max. 45 Zeichen. id nicht ändern, wenn schon Bewerbungen existieren. max: maximale Zeichen. optional: true = darf leer bleiben.",
   "bereiche": [
     {
       "id": "team",
@@ -8,34 +8,95 @@
       "beschreibung": "Support, Moderation und Organisation von Neustadt RP.",
       "fragen": [
         {
+          "id": "name",
+          "frage": "Wie heißt du (Vorname)?",
+          "typ": "kurz",
+          "max": 50
+        },
+        {
           "id": "alter",
           "frage": "Wie alt bist du?",
           "typ": "kurz",
           "max": 3
         },
         {
-          "id": "erfahrung",
-          "frage": "Hast du schon Team-Erfahrung? Wo?",
-          "typ": "lang",
-          "max": 1000
+          "id": "roblox",
+          "frage": "Wie lautet dein Roblox-Name?",
+          "typ": "kurz",
+          "max": 50
         },
         {
-          "id": "motivation",
-          "frage": "Warum möchtest du ins Team?",
-          "typ": "lang",
-          "max": 1200
-        },
-        {
-          "id": "situation",
-          "frage": "Zwei Spieler streiten im Support. Was tun?",
-          "typ": "lang",
-          "max": 1200
+          "id": "dabei",
+          "frage": "Seit wann bist du auf Neustadt RP?",
+          "typ": "kurz",
+          "max": 100
         },
         {
           "id": "aktivitaet",
           "frage": "Wie viele Stunden pro Woche kannst du helfen?",
           "typ": "kurz",
           "max": 200
+        },
+        {
+          "id": "erfahrung",
+          "frage": "Hast du schon Team-Erfahrung? Wo?",
+          "typ": "lang",
+          "max": 800
+        },
+        {
+          "id": "motivation",
+          "frage": "Warum möchtest du ins Team?",
+          "typ": "lang",
+          "max": 800
+        },
+        {
+          "id": "staerken",
+          "frage": "Was sind deine Stärken?",
+          "typ": "lang",
+          "max": 500
+        },
+        {
+          "id": "schwaechen",
+          "frage": "Was sind deine Schwächen?",
+          "typ": "lang",
+          "max": 500
+        },
+        {
+          "id": "warum_du",
+          "frage": "Warum sollten wir gerade dich nehmen?",
+          "typ": "lang",
+          "max": 800
+        },
+        {
+          "id": "streit",
+          "frage": "Zwei Spieler streiten im Support. Was tun?",
+          "typ": "lang",
+          "max": 800
+        },
+        {
+          "id": "regelbruch",
+          "frage": "Ein Freund bricht die Regeln. Was tust du?",
+          "typ": "lang",
+          "max": 800
+        },
+        {
+          "id": "beleidigung",
+          "frage": "Jemand beleidigt dich im Ticket. Reaktion?",
+          "typ": "lang",
+          "max": 800
+        },
+        {
+          "id": "begriffe",
+          "frage": "Erkläre Powergaming und Metagaming.",
+          "typ": "lang",
+          "max": 800
+        },
+        {
+          "id": "sonstiges",
+          "frage": "Möchtest du uns noch etwas sagen?",
+          "typ": "lang",
+          "max": 500,
+          "optional": true
         }
       ]
     }

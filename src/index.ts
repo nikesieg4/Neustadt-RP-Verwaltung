@@ -65,7 +65,7 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
   }
 
   if (i.type === InteractionType.MESSAGE_COMPONENT || i.type === InteractionType.MODAL_SUBMIT) {
-    const [area, action, arg] = String(i.data.custom_id).split(":");
+    const [area, action, arg, arg2] = String(i.data.custom_id).split(":");
     const isModal = i.type === InteractionType.MODAL_SUBMIT;
 
     if (area === "ticket") {
@@ -79,7 +79,8 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
     if (area === "bewerbung") {
       if (action === "start") return showApplicationForm(env, i, arg);
       if (action === "select") return showApplicationForm(env, i, i.data.values?.[0]);
-      if (action === "modal" && isModal) return submitApplicationModal(env, ctx, i, arg);
+      if (action === "modal" && isModal) return submitApplicationModal(env, ctx, i, arg, Number(arg2 ?? 0));
+      if (action === "weiter") return showApplicationForm(env, i, arg, Number(arg2));
       if (action === "accept") return acceptButton(env, ctx, i, Number(arg));
       if (action === "reject") return rejectButton(env, i, Number(arg));
       if (action === "rejectmodal" && isModal) return rejectModal(env, ctx, i, Number(arg));

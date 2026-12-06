@@ -18,7 +18,7 @@ Alles liegt im Ordner [`content/`](content):
 
 - `regelwerk.md` – das Regelwerk (`#` = Titel, `##` = Abschnitt)
 - `serverinfo.md` – Willkommens-/Info-Text
-- `bewerbung.json` – Fragen der Team-Bewerbung (max. 5 Fragen, je max. 45 Zeichen)
+- `bewerbung.json` – Fragen der Team-Bewerbung (beliebig viele, je max. 45 Zeichen; im Discord je 5 Fragen pro Formular-Teil)
 - `tickets.json` – Ticket-Arten (max. 5)
 
 Datei auf GitHub bearbeiten → speichern (Commit auf `main`) → nach ca. 1 Minute ist der Bot aktualisiert. Danach im Discord nochmal `/posten` ausführen, damit die neue Version im Kanal steht.
