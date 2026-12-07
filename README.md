@@ -17,6 +17,7 @@ Discord-Bot für **Neustadt RP** (Notruf Hamburg). Läuft komplett auf **Cloudfl
 
 Alles liegt im Ordner [`content/`](content):
 
+- `strafkatalog.md` – Strafkatalog
 - `discord-regelwerk.md` und `ingame-regelwerk.md` – die beiden Regelwerke (`#` = Titel, `##` = Abschnitt)
 - `serverinfo.md` – Willkommens-/Info-Text
 - `bewerbung.json` – Fragen der Team-Bewerbung (beliebig viele, je max. 45 Zeichen; im Discord je 5 Fragen pro Formular-Teil)
@@ -71,6 +72,7 @@ Als Admin im Server:
 
 /posten was:Discord-Regelwerk    (im Regelwerk-Kanal)
 /posten was:Ingame-Regelwerk     (im Regelwerk-Kanal)
+/posten was:Strafkatalog
 /posten was:Server-Infos         (im Info-Kanal)
 /posten was:Ticket-Panel         (im Support-Kanal)
 /posten was:Entbannungs-Panel     (im Entbannungs-Kanal)

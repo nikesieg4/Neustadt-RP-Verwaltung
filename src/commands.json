@@ -10,6 +10,7 @@
         "choices": [
           { "name": "Discord-Regelwerk", "value": "discord-regelwerk" },
           { "name": "Ingame-Regelwerk", "value": "ingame-regelwerk" },
+          { "name": "Strafkatalog", "value": "strafkatalog" },
           { "name": "Server-Infos", "value": "serverinfo" },
           { "name": "Ticket-Panel", "value": "ticket-panel" },
           { "name": "Entbannungs-Panel", "value": "entbannung-panel" },
