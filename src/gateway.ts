@@ -18,9 +18,16 @@ export class Gateway extends DurableObject<Env> {
   private connecting = false;
   private readyAt = 0;
 
+  private lastError: string | null = null;
+
   async fetch(): Promise<Response> {
-    await this.ensure();
+    try {
+      await this.ensure();
+    } catch (err) {
+      this.lastError = String(err instanceof Error ? err.stack ?? err.message : err);
+    }
     return Response.json({
+      fehler: this.lastError,
       verbunden: !!this.ws,
       bereit_seit: this.readyAt ? new Date(this.readyAt).toISOString() : null,
       letzter_herzschlag: this.lastAck ? new Date(this.lastAck).toISOString() : null,
@@ -61,6 +68,7 @@ export class Gateway extends DurableObject<Env> {
       ws.addEventListener("message", (e) => this.onMessage(ws, e.data as string));
       ws.addEventListener("close", (e) => {
         console.log("Gateway geschlossen", e.code, e.reason);
+        this.lastError = `Gateway geschlossen: ${e.code} ${e.reason}`;
         if (this.ws === ws) this.cleanup();
       });
       ws.addEventListener("error", () => {
@@ -68,6 +76,7 @@ export class Gateway extends DurableObject<Env> {
       });
     } catch (err) {
       console.error(err);
+      this.lastError = String(err instanceof Error ? err.message : err);
       this.cleanup();
     } finally {
       this.connecting = false;

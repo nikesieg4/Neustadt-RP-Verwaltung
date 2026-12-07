@@ -19,7 +19,11 @@ export default {
     if (url.pathname.startsWith("/api/")) return handleApi(req, env, url);
 
     if (req.method === "GET" && url.pathname === "/status") {
-      return env.GATEWAY.get(env.GATEWAY.idFromName("main")).fetch("https://gateway/status");
+      try {
+        return await env.GATEWAY.get(env.GATEWAY.idFromName("main")).fetch("https://gateway/status");
+      } catch (err) {
+        return Response.json({ fehler: String(err instanceof Error ? err.stack ?? err.message : err) }, { status: 500 });
+      }
     }
 
     if (req.method === "GET" && url.pathname === "/") {
