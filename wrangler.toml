@@ -8,6 +8,10 @@ type = "Text"
 globs = ["**/*.md"]
 fallthrough = true
 
+# Alle 10 Minuten: Schicht-Leaderboard auffrischen, montags Wochenabschluss
+[triggers]
+crons = ["*/10 * * * *"]
+
 [vars]
 # Diese Werte sind nicht geheim. Der Bot-Token kommt NUR als Secret (GitHub -> Cloudflare).
 DISCORD_APPLICATION_ID = "1579167312236388374"

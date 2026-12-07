@@ -10,6 +10,7 @@ Discord-Bot für **Neustadt RP** (Notruf Hamburg). Läuft komplett auf **Cloudfl
 | 📝 **Bewerbungen** | Bewerbung fürs **Serverteam**: Panel mit Knopf „Jetzt bewerben“ oder `/bewerbung starten`. Bewerbung landet im Bewerbungs-Kanal mit **Annehmen/Ablehnen**. Bewerber bekommt eine DM, bei Annahme optional automatisch eine Rolle. `/bewerbung status`. Web-API für die spätere Webseite: [docs/API.md](docs/API.md). |
 | 📜 **Regelwerk & Infos** | `/posten was:Regelwerk` bzw. `Server-Infos`. Erneutes Posten im selben Kanal ersetzt die alte Version. |
 | 🚨 **RP-Start** | `/posten was:RP-Start-Panel` im Verwaltungskanal. Knopf **RP starten** postet die Ankündigung mit Server-Code `1bar2f7f` (+ Ping) in den RP-Kanal, **RP beenden** markiert sie als beendet. Nur fürs Team. |
+| ⏱️ **Schichtzeiten** | `/posten was:Schicht-Panel`: Knöpfe Schicht starten, Pause/Fortsetzen, Schicht beenden, Schicht sehen. `/schicht quote stunden:5` setzt die Wochen-Quote, `/schicht leaderboard` postet das Leaderboard (aktualisiert sich bei jeder Aktion und alle 10 Min, montags 00:00 Endstand + neue Woche). `/schicht ansehen`, `/schicht anpassen` (+/- Minuten), `/schicht beenden` (für andere). Optional `/einstellungen schicht-rolle`. |
 | ⚙️ **Einstellungen** | `/einstellungen …` für Team-Rolle, Kanäle, Ping-Rolle, Server-Code und Rollen pro Bewerbungsbereich. `/einstellungen anzeigen` zeigt alles. |
 
 ## Texte ändern (ohne Programmieren)
@@ -74,6 +75,9 @@ Als Admin im Server:
 /posten was:Entbannungs-Panel     (im Entbannungs-Kanal)
 /posten was:Bewerbungs-Panel     (im Bewerbungs-Kanal)
 /posten was:RP-Start-Panel       (im Verwaltungskanal)
+/posten was:Schicht-Panel        (im Schicht-Kanal)
+/schicht leaderboard             (im Leaderboard-Kanal)
+/schicht quote stunden:5
 ```
 Wichtig: Die Rolle des Bots muss in den Server-Einstellungen **über** den Rollen stehen, die er bei Bewerbungen vergeben soll.
 

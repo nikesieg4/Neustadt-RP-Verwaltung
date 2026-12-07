@@ -1,6 +1,7 @@
 import type { Env } from "./env";
 import { InteractionType, json, reply, ResponseType, type Interaction } from "./discord";
 import { verifyDiscordRequest } from "./verify";
+import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./handlers/schicht";
 import { handleApi } from "./api";
 import { handlePosten } from "./handlers/posten";
 import { handleEinstellungen } from "./handlers/einstellungen";
@@ -43,6 +44,10 @@ export default {
       return reply("❌ Da ist etwas schiefgelaufen. Bitte versuch es nochmal oder melde es dem Team.");
     }
   },
+
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(scheduledLeaderboards(env));
+  },
 } satisfies ExportedHandler<Env>;
 
 async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<Response> {
@@ -58,6 +63,8 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
       case "bewerbung":
         if (sub === "status") return statusCommand(env, i);
         return showApplicationForm(env, i, i.data.options[0].options?.[0]?.value ?? BEREICHE[0].id);
+      case "schicht":
+        return schichtCommand(env, ctx, i);
       case "rp":
         return handleRp(env, ctx, i, sub === "ende" ? "end" : "start");
     }
@@ -86,6 +93,7 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
       if (action === "reject") return rejectButton(env, i, Number(arg));
       if (action === "rejectmodal" && isModal) return rejectModal(env, ctx, i, Number(arg));
     }
+    if (area === "schicht") return handleSchichtButton(env, ctx, i, action);
     if (area === "rp") {
       if (action === "start") return handleRp(env, ctx, i, "start");
       if (action === "end") return handleRp(env, ctx, i, "end");

@@ -13,7 +13,8 @@
           { "name": "Ticket-Panel", "value": "ticket-panel" },
           { "name": "Entbannungs-Panel", "value": "entbannung-panel" },
           { "name": "Bewerbungs-Panel", "value": "bewerbung-panel" },
-          { "name": "RP-Start-Panel (Verwaltung)", "value": "rp-panel" }
+          { "name": "RP-Start-Panel (Verwaltung)", "value": "rp-panel" },
+          { "name": "Schicht-Panel", "value": "schicht-panel" }
         ]
       },
       { "type": 7, "name": "kanal", "description": "Kanal (Standard: dieser Kanal)", "required": false, "channel_types": [0, 5] }
@@ -35,6 +36,7 @@
       { "type": 1, "name": "bewerbungs-kanal", "description": "Kanal, in dem Bewerbungen geprüft werden.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0] } ] },
       { "type": 1, "name": "rp-kanal", "description": "Kanal für die RP-Start-Ankündigung.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0, 5] } ] },
       { "type": 1, "name": "rp-ping-rolle", "description": "Rolle, die beim RP-Start gepingt wird.", "options": [ { "type": 8, "name": "rolle", "description": "Rolle", "required": true } ] },
+      { "type": 1, "name": "schicht-rolle", "description": "Nur diese Rolle darf Schichten erfassen (sonst alle).", "options": [ { "type": 8, "name": "rolle", "description": "Rolle", "required": true } ] },
       { "type": 1, "name": "server-code", "description": "Server-Code für die RP-Start-Nachricht.", "options": [ { "type": 3, "name": "code", "description": "z. B. 1bar2f7f", "required": true, "max_length": 50 } ] },
       { "type": 1, "name": "bewerbungs-rolle", "description": "Rolle, die man bei angenommener Bewerbung bekommt.", "options": [
         { "type": 3, "name": "bereich", "description": "Bewerbungsbereich", "required": true, "choices": "__BEREICHE__" },
@@ -70,6 +72,28 @@
     "options": [
       { "type": 1, "name": "start", "description": "Kündigt den RP-Start mit Server-Code an." },
       { "type": 1, "name": "ende", "description": "Beendet das laufende RP." }
+    ]
+  },
+  {
+    "name": "schicht",
+    "description": "Schichtzeit-System.",
+    "dm_permission": false,
+    "options": [
+      { "type": 1, "name": "ansehen", "description": "Zeigt die Schichtzeit dieser Woche.", "options": [
+        { "type": 6, "name": "nutzer", "description": "Andere Person (nur Team)", "required": false }
+      ] },
+      { "type": 1, "name": "quote", "description": "Setzt die Wochen-Quote (Admin). 0 = keine Quote.", "options": [
+        { "type": 10, "name": "stunden", "description": "Stunden pro Woche, z. B. 5 oder 2.5", "required": true, "min_value": 0, "max_value": 168 }
+      ] },
+      { "type": 1, "name": "leaderboard", "description": "Postet das Leaderboard in diesem Kanal (Admin).", "options": [] },
+      { "type": 1, "name": "anpassen", "description": "Zeit für jemanden hinzufügen/abziehen (Admin).", "options": [
+        { "type": 6, "name": "nutzer", "description": "Person", "required": true },
+        { "type": 4, "name": "minuten", "description": "z. B. 30 oder -15", "required": true, "min_value": -10080, "max_value": 10080 },
+        { "type": 3, "name": "grund", "description": "Grund", "required": false, "max_length": 200 }
+      ] },
+      { "type": 1, "name": "beenden", "description": "Beendet die Schicht einer anderen Person (Team).", "options": [
+        { "type": 6, "name": "nutzer", "description": "Person", "required": true }
+      ] }
     ]
   }
 ]

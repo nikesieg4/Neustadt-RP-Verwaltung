@@ -11,12 +11,13 @@ const SUB_TO_KEY: Record<string, ConfigKey> = {
   "rp-kanal": "rp_kanal",
   "rp-ping-rolle": "rp_ping_rolle",
   "server-code": "server_code",
+  "schicht-rolle": "schicht_rolle",
 };
 
 function fmt(key: string, value: string | undefined, guildId: string): string {
   if (!value) return "*nicht gesetzt*";
   if (key.includes("rolle")) return value === guildId ? "@everyone" : `<@&${value}>`;
-  if (key.includes("kanal") || key.includes("kategorie")) return `<#${value}>`;
+  if (key.includes("kanal") || key.includes("kategorie") || key.includes("leaderboard")) return `<#${value}>`;
   return `\`${value}\``;
 }
 

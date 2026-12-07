@@ -3,6 +3,7 @@ import { button, ButtonStyle, Colors, deferred, discord, row, type Interaction }
 import { BEREICHE, ENTBANNUNG_PANEL_TEXT, INFO_TEXTS, TICKET_ARTEN, TICKET_PANEL_TEXT } from "../content";
 import { markdownToMessages } from "../markdown";
 import { rpPanelMessage } from "./rp";
+import { schichtPanelMessage } from "./schicht";
 
 /** Panel-Text aus Markdown: erste "# "-Zeile = Titel, Rest = Beschreibung. */
 function panelEmbed(md: string, fallbackTitle: string, color: number) {
@@ -77,6 +78,7 @@ export function buildPost(key: string): Record<string, unknown>[] {
     ];
   }
   if (key === "rp-panel") return [rpPanelMessage()];
+  if (key === "schicht-panel") return [schichtPanelMessage()];
   throw new Error(`Unbekannte Auswahl: ${key}`);
 }
 
