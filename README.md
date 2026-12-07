@@ -79,6 +79,7 @@ Als Admin im Server:
 /posten was:Bewerbungs-Panel     (im Bewerbungs-Kanal)
 /posten was:RP-Start-Panel       (im Verwaltungskanal)
 /posten was:Schicht-Panel        (im Schicht-Kanal)
+/posten was:Teamliste            (braucht „Server Members Intent“, aktualisiert sich alle 30 Min)
 /schicht leaderboard             (im Leaderboard-Kanal)
 /schicht quote stunden:5
 ```

@@ -1,6 +1,7 @@
 import type { Env } from "./env";
 import { InteractionType, json, reply, ResponseType, type Interaction } from "./discord";
 import { verifyDiscordRequest } from "./verify";
+import { scheduledTeamliste } from "./handlers/teamliste";
 import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./handlers/schicht";
 import { handleApi } from "./api";
 import { handlePosten } from "./handlers/posten";
@@ -47,6 +48,8 @@ export default {
 
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(scheduledLeaderboards(env));
+    // Teamliste alle 30 Minuten auffrischen
+    if (new Date(_event.scheduledTime).getUTCMinutes() % 30 === 0) ctx.waitUntil(scheduledTeamliste(env));
   },
 } satisfies ExportedHandler<Env>;
 

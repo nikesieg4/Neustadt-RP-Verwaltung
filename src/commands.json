@@ -16,7 +16,8 @@
           { "name": "Entbannungs-Panel", "value": "entbannung-panel" },
           { "name": "Bewerbungs-Panel", "value": "bewerbung-panel" },
           { "name": "RP-Start-Panel (Verwaltung)", "value": "rp-panel" },
-          { "name": "Schicht-Panel", "value": "schicht-panel" }
+          { "name": "Schicht-Panel", "value": "schicht-panel" },
+          { "name": "Teamliste", "value": "teamliste" }
         ]
       },
       { "type": 7, "name": "kanal", "description": "Kanal (Standard: dieser Kanal)", "required": false, "channel_types": [0, 5] }
