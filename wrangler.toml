@@ -19,6 +19,15 @@ DISCORD_PUBLIC_KEY = "00cbd6c90d6c5ed64b331dcb7a966d5f5aaa09e5560730e3153c5f3f24
 DISCORD_GUILD_ID = "1578886163291185295"
 DEFAULT_SERVER_CODE = "1bar2f7f"
 
+# Hält den Bot "Online" (Verbindung zum Discord-Gateway)
+[[durable_objects.bindings]]
+name = "GATEWAY"
+class_name = "Gateway"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Gateway"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "neustadt-rp-verwaltung"

@@ -41,7 +41,7 @@ jobs:
         run: npx wrangler d1 migrations apply DB --remote
 
       - name: Bot auf Cloudflare ausspielen
-        run: npx wrangler deploy
+        run: npx wrangler deploy | tee /tmp/deploy.log
 
       - name: Bot-Secrets an Cloudflare übergeben
         env:
@@ -56,6 +56,11 @@ jobs:
           '
           if [ "$(cat /tmp/secrets.json)" != "{}" ]; then npx wrangler secret bulk /tmp/secrets.json; fi
           rm -f /tmp/secrets.json
+
+      - name: Online-Status starten
+        run: |
+          URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' /tmp/deploy.log | head -1)
+          if [ -n "$URL" ]; then sleep 5; curl -s --max-time 30 "$URL/status" || true; echo; fi
 
       - name: Slash-Commands bei Discord registrieren
         env:

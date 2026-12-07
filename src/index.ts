@@ -2,6 +2,7 @@ import type { Env } from "./env";
 import { InteractionType, json, reply, ResponseType, type Interaction } from "./discord";
 import { verifyDiscordRequest } from "./verify";
 import { scheduledTeamliste } from "./handlers/teamliste";
+export { Gateway } from "./gateway";
 import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./handlers/schicht";
 import { handleApi } from "./api";
 import { handlePosten } from "./handlers/posten";
@@ -16,6 +17,10 @@ export default {
     const url = new URL(req.url);
 
     if (url.pathname.startsWith("/api/")) return handleApi(req, env, url);
+
+    if (req.method === "GET" && url.pathname === "/status") {
+      return env.GATEWAY.get(env.GATEWAY.idFromName("main")).fetch("https://gateway/status");
+    }
 
     if (req.method === "GET" && url.pathname === "/") {
       return new Response("Neustadt RP Verwaltungsbot läuft ✅", { headers: { "content-type": "text/plain;charset=UTF-8" } });
@@ -47,6 +52,8 @@ export default {
   },
 
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    // Online-Status: Gateway-Verbindung sicherstellen
+    ctx.waitUntil(env.GATEWAY.get(env.GATEWAY.idFromName("main")).fetch("https://gateway/ensure").catch(() => {}));
     ctx.waitUntil(scheduledLeaderboards(env));
     // Teamliste alle 30 Minuten auffrischen
     if (new Date(_event.scheduledTime).getUTCMinutes() % 30 === 0) ctx.waitUntil(scheduledTeamliste(env));
