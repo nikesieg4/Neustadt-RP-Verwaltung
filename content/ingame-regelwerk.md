@@ -73,7 +73,7 @@ Diese Regeln gelten für das Roleplay auf unseren **Notruf-Hamburg**-Servern. Mi
 ## §9 Rettungsdienst & Notarzt
 **9.1 Behandlungspflicht:** Jede bewusstlose oder verletzte Person wird behandelt.
 **9.2 Neutralität:** Keine Diskriminierung oder Bevorzugung.
-**9.3 Krankenhaus:** Nach der Behandlung wird ein Krankenhausbesuch empfohlen.
+**9.3 Krankenhaus:** Nach der Behandlung wird ein Krankenhausbesuch empfohlen solange die Verletzung versteckte schäden mit sich führen könnte.
 
 ## §10 Geiselnahmen
 **10.1 Allgemeine Regeln:**
