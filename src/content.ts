@@ -1,6 +1,7 @@
 import regelwerk from "../content/regelwerk.md";
 import serverinfo from "../content/serverinfo.md";
 import ticketPanel from "../content/ticket-panel.md";
+import entbannungPanel from "../content/entbannung-panel.md";
 import bewerbungData from "../content/bewerbung.json";
 import ticketData from "../content/tickets.json";
 
@@ -29,8 +30,13 @@ export interface TicketArt {
   emoji?: string;
   stil?: number;
   beschreibung?: string;
+  /** true = nicht im normalen Ticket-Panel, sondern eigenes Panel */
+  eigenes_panel?: boolean;
+  /** eigene Formularfelder statt Betreff/Beschreibung */
+  felder?: { id: string; label: string; typ: "kurz" | "lang"; max?: number; optional?: boolean }[];
 }
 
+export const ENTBANNUNG_PANEL_TEXT: string = entbannungPanel;
 export const TICKET_PANEL_TEXT: string = ticketPanel;
 
 export const BEREICHE: Bereich[] = (bewerbungData as { bereiche: Bereich[] }).bereiche;

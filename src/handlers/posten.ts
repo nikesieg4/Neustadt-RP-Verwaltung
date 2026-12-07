@@ -1,8 +1,15 @@
 import type { Env } from "../env";
 import { button, ButtonStyle, Colors, deferred, discord, row, type Interaction } from "../discord";
-import { BEREICHE, INFO_TEXTS, TICKET_ARTEN, TICKET_PANEL_TEXT } from "../content";
+import { BEREICHE, ENTBANNUNG_PANEL_TEXT, INFO_TEXTS, TICKET_ARTEN, TICKET_PANEL_TEXT } from "../content";
 import { markdownToMessages } from "../markdown";
 import { rpPanelMessage } from "./rp";
+
+/** Panel-Text aus Markdown: erste "# "-Zeile = Titel, Rest = Beschreibung. */
+function panelEmbed(md: string, fallbackTitle: string, color: number) {
+  const lines = md.replace(/\r\n/g, "\n").trim().split("\n");
+  const title = lines[0].startsWith("# ") ? lines.shift()!.slice(2).trim() : fallbackTitle;
+  return { title, description: lines.join("\n").trim().slice(0, 4000), color };
+}
 
 /** Baut die Nachricht(en) für ein Info-Text oder Panel. */
 export function buildPost(key: string): Record<string, unknown>[] {
@@ -12,18 +19,15 @@ export function buildPost(key: string): Record<string, unknown>[] {
     }));
   }
   if (key === "ticket-panel") {
-    // Text aus content/ticket-panel.md: erste "# "-Zeile = Titel, Rest = Beschreibung
-    const lines = TICKET_PANEL_TEXT.replace(/\r\n/g, "\n").trim().split("\n");
-    const title = lines[0].startsWith("# ") ? lines.shift()!.slice(2).trim() : "🎫 Support";
     return [
       {
-        embeds: [{ title, description: lines.join("\n").trim().slice(0, 4000), color: Colors.BLUE }],
+        embeds: [panelEmbed(TICKET_PANEL_TEXT, "🎫 Support", Colors.BLUE)],
         components: [
           row({
             type: 3,
             custom_id: "ticket:select",
             placeholder: "📂 Ticket-Kategorie auswählen …",
-            options: TICKET_ARTEN.slice(0, 25).map((t) => ({
+            options: TICKET_ARTEN.filter((t) => !t.eigenes_panel).slice(0, 25).map((t) => ({
               label: t.name.slice(0, 100),
               value: t.id,
               description: t.beschreibung?.slice(0, 100),
@@ -31,6 +35,14 @@ export function buildPost(key: string): Record<string, unknown>[] {
             })),
           }),
         ],
+      },
+    ];
+  }
+  if (key === "entbannung-panel") {
+    return [
+      {
+        embeds: [panelEmbed(ENTBANNUNG_PANEL_TEXT, "🔓 Entbannungsantrag", Colors.ORANGE)],
+        components: [row(button("ticket:open:entbannung", "Entbannungsantrag stellen", ButtonStyle.PRIMARY, "🔓"))],
       },
     ];
   }

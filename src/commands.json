@@ -11,6 +11,7 @@
           { "name": "Regelwerk", "value": "regelwerk" },
           { "name": "Server-Infos", "value": "serverinfo" },
           { "name": "Ticket-Panel", "value": "ticket-panel" },
+          { "name": "Entbannungs-Panel", "value": "entbannung-panel" },
           { "name": "Bewerbungs-Panel", "value": "bewerbung-panel" },
           { "name": "RP-Start-Panel (Verwaltung)", "value": "rp-panel" }
         ]

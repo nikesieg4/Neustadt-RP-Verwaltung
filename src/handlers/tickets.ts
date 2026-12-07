@@ -46,6 +46,16 @@ export async function openTicketButton(env: Env, i: Interaction, art: string): P
   if (open.results.length >= MAX_OPEN_PER_USER) {
     return reply(`ℹ️ Du hast schon ${open.results.length} offene Tickets: ${open.results.map((r) => `<#${r.channel_id}>`).join(", ")}`);
   }
+  if (t.felder?.length) {
+    return modal(
+      `ticket:modal:${art}`,
+      `${t.emoji ?? "🎫"} ${t.name}`,
+      t.felder.slice(0, 5).map((f) => ({
+        custom_id: f.id, label: f.label.slice(0, 45), style: f.typ === "kurz" ? 1 : 2, required: !f.optional,
+        max_length: Math.min(f.max ?? 1000, 4000),
+      })),
+    );
+  }
   return modal(`ticket:modal:${art}`, `${t.emoji ?? "🎫"} ${t.name}`, [
     { custom_id: "betreff", label: "Betreff", style: 1, required: true, max_length: 100, placeholder: "Kurz: Worum geht es?" },
     {
@@ -58,6 +68,12 @@ export async function openTicketButton(env: Env, i: Interaction, art: string): P
 /** Formular abgeschickt → Ticket-Kanal erstellen. */
 export function submitTicketModal(env: Env, ctx: ExecutionContext, i: Interaction, art: string): Response {
   const values = modalValues(i);
+  const felder = findTicketArt(art)?.felder;
+  if (felder?.length) {
+    // Eigene Felder → als Betreff/Beschreibung zusammenfassen
+    values.betreff = `${findTicketArt(art)!.name} von ${displayName(i)}`;
+    values.beschreibung = felder.map((f) => `**${f.label}**\n${values[f.id]?.trim() || "–"}`).join("\n\n");
+  }
   return deferred(env, ctx, i, async () => {
     const t = findTicketArt(art);
     const guildId = i.guild_id!;
@@ -99,7 +115,7 @@ export function submitTicketModal(env: Env, ctx: ExecutionContext, i: Interactio
       embeds: [
         {
           title: `${t?.emoji ?? "🎫"} Ticket #${pad(id)}: ${t?.name ?? art}`,
-          description: `Hallo <@${uid}>, danke für dein Ticket! Das Team meldet sich so schnell wie möglich.\n\n**Betreff:** ${values.betreff}\n\n**Beschreibung:**\n${values.beschreibung}`,
+          description: `Hallo <@${uid}>, danke für dein Ticket! Das Team meldet sich so schnell wie möglich.\n\n**Betreff:** ${values.betreff}\n\n**Beschreibung:**\n${values.beschreibung}`.slice(0, 4000),
           color: Colors.BLUE,
           footer: { text: "Neustadt RP • Support" },
           timestamp: new Date().toISOString(),

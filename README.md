@@ -20,6 +20,7 @@ Alles liegt im Ordner [`content/`](content):
 - `serverinfo.md` – Willkommens-/Info-Text
 - `bewerbung.json` – Fragen der Team-Bewerbung (beliebig viele, je max. 45 Zeichen; im Discord je 5 Fragen pro Formular-Teil)
 - `ticket-panel.md` – Text des Ticket-Panels
+- `entbannung-panel.md` – Text des Entbannungs-Panels (Fragen stehen in `tickets.json` bei `entbannung`)
 - `tickets.json` – Ticket-Arten (max. 25)
 
 Datei auf GitHub bearbeiten → speichern (Commit auf `main`) → nach ca. 1 Minute ist der Bot aktualisiert. Danach im Discord nochmal `/posten` ausführen, damit die neue Version im Kanal steht.
@@ -60,6 +61,7 @@ Als Admin im Server:
 /einstellungen team-rolle rolle:@Team
 /einstellungen ticket-kategorie kategorie:TICKETS                        (Standard)
 /einstellungen ticket-kategorie kategorie:SUPPORT art:Support-Anliegen  (je Ticketart)
+/einstellungen ticket-kategorie kategorie:ENTBANNUNG art:Entbannungsantrag
 /einstellungen log-kanal kanal:#bot-log
 /einstellungen bewerbungs-kanal kanal:#bewerbungen-prüfen
 /einstellungen rp-kanal kanal:#rp-ankündigungen
@@ -69,6 +71,7 @@ Als Admin im Server:
 /posten was:Regelwerk            (im Regelwerk-Kanal)
 /posten was:Server-Infos         (im Info-Kanal)
 /posten was:Ticket-Panel         (im Support-Kanal)
+/posten was:Entbannungs-Panel     (im Entbannungs-Kanal)
 /posten was:Bewerbungs-Panel     (im Bewerbungs-Kanal)
 /posten was:RP-Start-Panel       (im Verwaltungskanal)
 ```

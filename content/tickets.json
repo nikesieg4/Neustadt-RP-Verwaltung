@@ -1,14 +1,99 @@
 {
-  "_hinweis": "Ticket-Arten für das Ticket-Panel (Auswahlmenü, max. 25). id nicht ändern, wenn schon Tickets existieren. Die Discord-Kategorie pro Art stellst du mit /einstellungen ticket-kategorie ein. Der Panel-Text steht in content/ticket-panel.md.",
+  "_hinweis": "Ticket-Arten für das Ticket-Panel (Auswahlmenü, max. 25). id nicht ändern, wenn schon Tickets existieren. Die Discord-Kategorie pro Art stellst du mit /einstellungen ticket-kategorie ein. Der Panel-Text steht in content/ticket-panel.md. \"eigenes_panel\": true = erscheint nicht im Ticket-Panel, sondern hat ein eigenes (z. B. Entbannung). \"felder\" = eigene Formularfelder statt Betreff/Beschreibung (max. 5, Label max. 45 Zeichen).",
   "arten": [
-    { "id": "leitung", "name": "Leitungsebene-Anliegen", "emoji": "👑", "beschreibung": "Anliegen an die Serverleitung." },
-    { "id": "immobilien", "name": "Immobilien-Anliegen", "emoji": "🏠", "beschreibung": "Fragen zu Häusern, Grundstücken und Immobilien." },
-    { "id": "fraktion", "name": "Fraktions-Anliegen", "emoji": "🚨", "beschreibung": "Anliegen zu Polizei, Feuerwehr, Rettungsdienst usw." },
-    { "id": "bewerbung", "name": "Bewerbungs-Anliegen", "emoji": "📝", "beschreibung": "Fragen zu deiner Bewerbung." },
-    { "id": "support", "name": "Support-Anliegen", "emoji": "❓", "beschreibung": "Allgemeine Fragen und Probleme." },
-    { "id": "partner", "name": "Partnerschafts-Anliegen", "emoji": "🤝", "beschreibung": "Partnerschaftsanfragen mit anderen Servern." },
-    { "id": "highteam", "name": "HighTeam-Anliegen", "emoji": "🛡️", "beschreibung": "Anliegen an das HighTeam." },
-    { "id": "build", "name": "Build-Ticket", "emoji": "🏗️", "beschreibung": "Bauprojekte, Maps und Build-Anfragen." },
-    { "id": "teambeschwerde", "name": "Teambeschwerde", "emoji": "⚠️", "beschreibung": "Beschwerde über ein Teammitglied." }
+    {
+      "id": "leitung",
+      "name": "Leitungsebene-Anliegen",
+      "emoji": "👑",
+      "beschreibung": "Anliegen an die Serverleitung."
+    },
+    {
+      "id": "immobilien",
+      "name": "Immobilien-Anliegen",
+      "emoji": "🏠",
+      "beschreibung": "Fragen zu Häusern, Grundstücken und Immobilien."
+    },
+    {
+      "id": "fraktion",
+      "name": "Fraktions-Anliegen",
+      "emoji": "🚨",
+      "beschreibung": "Anliegen zu Polizei, Feuerwehr, Rettungsdienst usw."
+    },
+    {
+      "id": "bewerbung",
+      "name": "Bewerbungs-Anliegen",
+      "emoji": "📝",
+      "beschreibung": "Fragen zu deiner Bewerbung."
+    },
+    {
+      "id": "support",
+      "name": "Support-Anliegen",
+      "emoji": "❓",
+      "beschreibung": "Allgemeine Fragen und Probleme."
+    },
+    {
+      "id": "partner",
+      "name": "Partnerschafts-Anliegen",
+      "emoji": "🤝",
+      "beschreibung": "Partnerschaftsanfragen mit anderen Servern."
+    },
+    {
+      "id": "highteam",
+      "name": "HighTeam-Anliegen",
+      "emoji": "🛡️",
+      "beschreibung": "Anliegen an das HighTeam."
+    },
+    {
+      "id": "build",
+      "name": "Build-Ticket",
+      "emoji": "🏗️",
+      "beschreibung": "Bauprojekte, Maps und Build-Anfragen."
+    },
+    {
+      "id": "teambeschwerde",
+      "name": "Teambeschwerde",
+      "emoji": "⚠️",
+      "beschreibung": "Beschwerde über ein Teammitglied."
+    },
+    {
+      "id": "entbannung",
+      "name": "Entbannungsantrag",
+      "emoji": "🔓",
+      "beschreibung": "Antrag auf Aufhebung eines Banns oder einer Strafe.",
+      "eigenes_panel": true,
+      "felder": [
+        {
+          "id": "name",
+          "label": "Dein Roblox- und Discord-Name",
+          "typ": "kurz",
+          "max": 100
+        },
+        {
+          "id": "wann",
+          "label": "Wann wurdest du bestraft und von wem?",
+          "typ": "kurz",
+          "max": 200
+        },
+        {
+          "id": "grund",
+          "label": "Warum wurdest du bestraft?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "einsicht",
+          "label": "Warum sollten wir dich entbannen?",
+          "typ": "lang",
+          "max": 1500
+        },
+        {
+          "id": "sonstiges",
+          "label": "Sonstiges / Beweise (optional)",
+          "typ": "lang",
+          "max": 1000,
+          "optional": true
+        }
+      ]
+    }
   ]
 }
