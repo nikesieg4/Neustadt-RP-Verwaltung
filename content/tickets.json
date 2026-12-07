@@ -2,58 +2,34 @@
   "_hinweis": "Ticket-Arten für das Ticket-Panel (Auswahlmenü, max. 25). id nicht ändern, wenn schon Tickets existieren. Die Discord-Kategorie pro Art stellst du mit /einstellungen ticket-kategorie ein. Der Panel-Text steht in content/ticket-panel.md. \"eigenes_panel\": true = erscheint nicht im Ticket-Panel, sondern hat ein eigenes (z. B. Entbannung). \"felder\" = eigene Formularfelder statt Betreff/Beschreibung (max. 5, Label max. 45 Zeichen).",
   "arten": [
     {
-      "id": "leitung",
-      "name": "Leitungsebene-Anliegen",
-      "emoji": "👑",
-      "beschreibung": "Anliegen an die Serverleitung."
-    },
-    {
-      "id": "immobilien",
-      "name": "Immobilien-Anliegen",
-      "emoji": "🏠",
-      "beschreibung": "Fragen zu Häusern, Grundstücken und Immobilien."
-    },
-    {
-      "id": "fraktion",
-      "name": "Fraktions-Anliegen",
-      "emoji": "🚨",
-      "beschreibung": "Anliegen zu Polizei, Feuerwehr, Rettungsdienst usw."
-    },
-    {
-      "id": "bewerbung",
-      "name": "Bewerbungs-Anliegen",
-      "emoji": "📝",
-      "beschreibung": "Fragen zu deiner Bewerbung."
-    },
-    {
       "id": "support",
       "name": "Support-Anliegen",
       "emoji": "❓",
       "beschreibung": "Allgemeine Fragen und Probleme."
     },
     {
-      "id": "partner",
-      "name": "Partnerschafts-Anliegen",
-      "emoji": "🤝",
-      "beschreibung": "Partnerschaftsanfragen mit anderen Servern."
+      "id": "bewerbung",
+      "name": "Bewerbungs-Anliegen",
+      "emoji": "💼",
+      "beschreibung": "Fragen zu deiner Bewerbung."
     },
     {
-      "id": "highteam",
-      "name": "HighTeam-Anliegen",
-      "emoji": "🛡️",
-      "beschreibung": "Anliegen an das HighTeam."
+      "id": "immobilien",
+      "name": "Immobilien-Anliegen",
+      "emoji": "🏡",
+      "beschreibung": "Fragen zu Häusern, Grundstücken und Immobilien."
     },
     {
       "id": "build",
-      "name": "Build-Ticket",
-      "emoji": "🏗️",
+      "name": "Build Ticket",
+      "emoji": "🛠️",
       "beschreibung": "Bauprojekte, Maps und Build-Anfragen."
     },
     {
-      "id": "teambeschwerde",
-      "name": "Teambeschwerde",
-      "emoji": "⚠️",
-      "beschreibung": "Beschwerde über ein Teammitglied."
+      "id": "fraktion",
+      "name": "Fraktions-Anliegen",
+      "emoji": "🔫",
+      "beschreibung": "Anliegen zu Polizei, Feuerwehr, Rettungsdienst usw."
     },
     {
       "id": "entbannung",
@@ -94,6 +70,30 @@
           "optional": true
         }
       ]
+    },
+    {
+      "id": "highteam",
+      "name": "HighTeam-Anliegen",
+      "emoji": "🛡️",
+      "beschreibung": "Anliegen an das HighTeam."
+    },
+    {
+      "id": "teambeschwerde",
+      "name": "Teambeschwerde",
+      "emoji": "📮",
+      "beschreibung": "Beschwerde über ein Teammitglied."
+    },
+    {
+      "id": "partner",
+      "name": "Partnerschafts-Anliegen",
+      "emoji": "🤝",
+      "beschreibung": "Partnerschaftsanfragen mit anderen Servern."
+    },
+    {
+      "id": "leitung",
+      "name": "Leitungsebene-Anliegen",
+      "emoji": "👑",
+      "beschreibung": "Anliegen an die Serverleitung."
     }
   ]
 }
