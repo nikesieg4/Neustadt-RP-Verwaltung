@@ -1,6 +1,6 @@
 # 🏙️ Willkommen bei Neustadt RP
 
-**Neustadt RP** ist ein Notruf-Hamburg-Roleplay-Server mit Polizei, Feuerwehr und Rettungsdienst. *(Datei: `content/serverinfo.md`)*
+**Neustadt RP** ist ein Notruf-Hamburg-Roleplay-Server mit Polizei, Feuerwehr und Rettungsdienst.
 
 ## 🚀 So startest du
 1. Lies das **Regelwerk**.
