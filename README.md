@@ -8,7 +8,7 @@ Discord-Bot für **Neustadt RP** (Notruf Hamburg). Läuft komplett auf **Cloudfl
 |---|---|
 | 🎫 **Tickets** | Panel mit Auswahlmenü (9 Kategorien, z. B. Support, Leitungsebene, Teambeschwerde). Jede Ticketart kann ihre eigene Discord-Kategorie haben. Formular → privater Ticket-Kanal für Spieler + Team. Übernehmen, Schließen, Wieder öffnen, Löschen mit Protokoll (.txt) im Log-Kanal. `/ticket hinzufuegen`, `/ticket entfernen`. |
 | 📝 **Bewerbungen** | Bewerbung fürs **Serverteam**: Panel mit Knopf „Jetzt bewerben“ oder `/bewerbung starten`. Bewerbung landet im Bewerbungs-Kanal mit **Annehmen/Ablehnen**. Bewerber bekommt eine DM, bei Annahme optional automatisch eine Rolle. `/bewerbung status`. Web-API für die spätere Webseite: [docs/API.md](docs/API.md). |
-| 📜 **Regelwerk & Infos** | `/posten was:Regelwerk` bzw. `Server-Infos`. Erneutes Posten im selben Kanal ersetzt die alte Version. |
+| 📜 **Regelwerk & Infos** | `/posten was:Discord-Regelwerk`, `Ingame-Regelwerk` bzw. `Server-Infos`. Erneutes Posten im selben Kanal ersetzt die alte Version. |
 | 🚨 **RP-Start** | `/posten was:RP-Start-Panel` im Verwaltungskanal. Knopf **RP starten** postet die Ankündigung mit Server-Code `1bar2f7f` (+ Ping) in den RP-Kanal, **RP beenden** markiert sie als beendet. Nur fürs Team. |
 | ⏱️ **Schichtzeiten** | `/posten was:Schicht-Panel`: Knöpfe Schicht starten, Pause/Fortsetzen, Schicht beenden, Schicht sehen. `/schicht quote stunden:5` setzt die Wochen-Quote (optional `rolle:` oder `nutzer:` für eigene Quoten; Person > höchste Rollen-Quote > Standard; `/schicht quoten` zeigt alle), `/schicht leaderboard` postet das Leaderboard (aktualisiert sich bei jeder Aktion und alle 10 Min, montags 00:00 Endstand + neue Woche). `/schicht ansehen`, `/schicht anpassen` (+/- Minuten), `/schicht beenden` (für andere). Optional `/einstellungen schicht-rolle`. |
 | ⚙️ **Einstellungen** | `/einstellungen …` für Team-Rolle, Kanäle, Ping-Rolle, Server-Code und Rollen pro Bewerbungsbereich. `/einstellungen anzeigen` zeigt alles. |
@@ -17,7 +17,7 @@ Discord-Bot für **Neustadt RP** (Notruf Hamburg). Läuft komplett auf **Cloudfl
 
 Alles liegt im Ordner [`content/`](content):
 
-- `regelwerk.md` – das Regelwerk (`#` = Titel, `##` = Abschnitt)
+- `discord-regelwerk.md` und `ingame-regelwerk.md` – die beiden Regelwerke (`#` = Titel, `##` = Abschnitt)
 - `serverinfo.md` – Willkommens-/Info-Text
 - `bewerbung.json` – Fragen der Team-Bewerbung (beliebig viele, je max. 45 Zeichen; im Discord je 5 Fragen pro Formular-Teil)
 - `ticket-panel.md` – Text des Ticket-Panels
@@ -69,7 +69,8 @@ Als Admin im Server:
 /einstellungen rp-ping-rolle rolle:@RP-Ping
 /einstellungen bewerbungs-rolle bereich:Serverteam rolle:@Team
 
-/posten was:Regelwerk            (im Regelwerk-Kanal)
+/posten was:Discord-Regelwerk    (im Regelwerk-Kanal)
+/posten was:Ingame-Regelwerk     (im Regelwerk-Kanal)
 /posten was:Server-Infos         (im Info-Kanal)
 /posten was:Ticket-Panel         (im Support-Kanal)
 /posten was:Entbannungs-Panel     (im Entbannungs-Kanal)

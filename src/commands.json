@@ -8,7 +8,8 @@
       {
         "type": 3, "name": "was", "description": "Was soll gepostet werden?", "required": true,
         "choices": [
-          { "name": "Regelwerk", "value": "regelwerk" },
+          { "name": "Discord-Regelwerk", "value": "discord-regelwerk" },
+          { "name": "Ingame-Regelwerk", "value": "ingame-regelwerk" },
           { "name": "Server-Infos", "value": "serverinfo" },
           { "name": "Ticket-Panel", "value": "ticket-panel" },
           { "name": "Entbannungs-Panel", "value": "entbannung-panel" },

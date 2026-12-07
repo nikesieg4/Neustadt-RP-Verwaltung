@@ -1,4 +1,5 @@
-import regelwerk from "../content/regelwerk.md";
+import discordRegelwerk from "../content/discord-regelwerk.md";
+import ingameRegelwerk from "../content/ingame-regelwerk.md";
 import serverinfo from "../content/serverinfo.md";
 import ticketPanel from "../content/ticket-panel.md";
 import entbannungPanel from "../content/entbannung-panel.md";
@@ -6,7 +7,8 @@ import bewerbungData from "../content/bewerbung.json";
 import ticketData from "../content/tickets.json";
 
 export const INFO_TEXTS: Record<string, { title: string; text: string }> = {
-  regelwerk: { title: "Regelwerk", text: regelwerk },
+  "discord-regelwerk": { title: "Discord-Regelwerk", text: discordRegelwerk },
+  "ingame-regelwerk": { title: "Ingame-Regelwerk", text: ingameRegelwerk },
   serverinfo: { title: "Server-Infos", text: serverinfo },
 };
 
