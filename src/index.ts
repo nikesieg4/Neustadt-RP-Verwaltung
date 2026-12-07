@@ -70,6 +70,7 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
 
     if (area === "ticket") {
       if (action === "open") return openTicketButton(env, i, arg);
+      if (action === "select") return openTicketButton(env, i, i.data.values?.[0]);
       if (action === "modal" && isModal) return submitTicketModal(env, ctx, i, arg);
       if (action === "claim") return claimTicket(env, i);
       if (action === "close") return closeTicket(env, ctx, i);

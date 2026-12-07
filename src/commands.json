@@ -26,7 +26,10 @@
     "options": [
       { "type": 1, "name": "anzeigen", "description": "Zeigt alle Einstellungen." },
       { "type": 1, "name": "team-rolle", "description": "Rolle des Serverteams.", "options": [ { "type": 8, "name": "rolle", "description": "Team-Rolle", "required": true } ] },
-      { "type": 1, "name": "ticket-kategorie", "description": "Kategorie für neue Ticket-Kanäle.", "options": [ { "type": 7, "name": "kategorie", "description": "Kategorie", "required": true, "channel_types": [4] } ] },
+      { "type": 1, "name": "ticket-kategorie", "description": "Discord-Kategorie, in der Tickets einer Art erstellt werden.", "options": [
+        { "type": 7, "name": "kategorie", "description": "Discord-Kategorie", "required": true, "channel_types": [4] },
+        { "type": 3, "name": "art", "description": "Ticketart (leer lassen = Standard für alle ohne eigene Kategorie)", "required": false, "choices": "__TICKETARTEN__" }
+      ] },
       { "type": 1, "name": "log-kanal", "description": "Kanal für Ticket- und Bewerbungs-Logs.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0] } ] },
       { "type": 1, "name": "bewerbungs-kanal", "description": "Kanal, in dem Bewerbungen geprüft werden.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0] } ] },
       { "type": 1, "name": "rp-kanal", "description": "Kanal für die RP-Start-Ankündigung.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0, 5] } ] },

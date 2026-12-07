@@ -4,14 +4,14 @@ import { hasPerm, Perm, type Interaction } from "./discord";
 /** Alle Einstellungen, die man mit /einstellungen setzen kann. */
 export const CONFIG_KEYS = {
   team_rolle: "Team-Rolle (darf Tickets sehen, Bewerbungen bearbeiten, RP starten)",
-  ticket_kategorie: "Kategorie, in der Ticket-Kanäle erstellt werden",
+  ticket_kategorie: "Standard-Kategorie für Tickets (wenn für eine Ticketart keine eigene gesetzt ist)",
   log_kanal: "Log-Kanal (Ticket-Protokolle, Bewerbungsentscheidungen)",
   bewerbung_kanal: "Kanal, in dem neue Bewerbungen zur Prüfung landen",
   rp_kanal: "Kanal für die RP-Start-Ankündigung",
   rp_ping_rolle: "Rolle, die beim RP-Start gepingt wird",
   server_code: "Server-Code für die RP-Start-Nachricht",
 } as const;
-export type ConfigKey = keyof typeof CONFIG_KEYS | `bewerbung_rolle_${string}`;
+export type ConfigKey = keyof typeof CONFIG_KEYS | `bewerbung_rolle_${string}` | `ticket_kategorie_${string}`;
 
 export async function getConfig(env: Env, guildId: string): Promise<Record<string, string>> {
   const { results } = await env.DB.prepare("SELECT key, value FROM config WHERE guild_id = ?")

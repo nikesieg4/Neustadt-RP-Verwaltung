@@ -1,6 +1,6 @@
 import type { Env } from "../env";
 import { button, ButtonStyle, Colors, deferred, discord, row, type Interaction } from "../discord";
-import { BEREICHE, INFO_TEXTS, TICKET_ARTEN } from "../content";
+import { BEREICHE, INFO_TEXTS, TICKET_ARTEN, TICKET_PANEL_TEXT } from "../content";
 import { markdownToMessages } from "../markdown";
 import { rpPanelMessage } from "./rp";
 
@@ -12,21 +12,24 @@ export function buildPost(key: string): Record<string, unknown>[] {
     }));
   }
   if (key === "ticket-panel") {
-    const lines = TICKET_ARTEN.map((t) => `${t.emoji ?? "•"} **${t.name}**: ${t.beschreibung ?? ""}`).join("\n");
+    // Text aus content/ticket-panel.md: erste "# "-Zeile = Titel, Rest = Beschreibung
+    const lines = TICKET_PANEL_TEXT.replace(/\r\n/g, "\n").trim().split("\n");
+    const title = lines[0].startsWith("# ") ? lines.shift()!.slice(2).trim() : "🎫 Support";
     return [
       {
-        embeds: [
-          {
-            title: "🎫 Support-Tickets",
-            description: `Du brauchst Hilfe vom Team? Wähle unten die passende Ticket-Art.\nEs wird ein privater Kanal nur für dich und das Team erstellt.\n\n${lines}`,
-            color: Colors.BLUE,
-            footer: { text: "Bitte keine Spaß-Tickets • Neustadt RP" },
-          },
-        ],
+        embeds: [{ title, description: lines.join("\n").trim().slice(0, 4000), color: Colors.BLUE }],
         components: [
-          row(
-            ...TICKET_ARTEN.slice(0, 5).map((t) => button(`ticket:open:${t.id}`, t.name, t.stil ?? ButtonStyle.PRIMARY, t.emoji)),
-          ),
+          row({
+            type: 3,
+            custom_id: "ticket:select",
+            placeholder: "📂 Ticket-Kategorie auswählen …",
+            options: TICKET_ARTEN.slice(0, 25).map((t) => ({
+              label: t.name.slice(0, 100),
+              value: t.id,
+              description: t.beschreibung?.slice(0, 100),
+              ...(t.emoji ? { emoji: { name: t.emoji } } : {}),
+            })),
+          }),
         ],
       },
     ];

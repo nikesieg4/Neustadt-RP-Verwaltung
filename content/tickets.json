@@ -1,9 +1,14 @@
 {
-  "_hinweis": "Ticket-Arten für das Ticket-Panel. Höchstens 5. id nicht ändern, wenn schon Tickets existieren. stil: 1 blau, 2 grau, 3 grün, 4 rot.",
+  "_hinweis": "Ticket-Arten für das Ticket-Panel (Auswahlmenü, max. 25). id nicht ändern, wenn schon Tickets existieren. Die Discord-Kategorie pro Art stellst du mit /einstellungen ticket-kategorie ein. Der Panel-Text steht in content/ticket-panel.md.",
   "arten": [
-    { "id": "support", "name": "Allgemeiner Support", "emoji": "❓", "stil": 1, "beschreibung": "Fragen und Hilfe rund um den Server." },
-    { "id": "beschwerde", "name": "Spielerbeschwerde", "emoji": "⚠️", "stil": 4, "beschreibung": "Regelverstoß eines Spielers melden." },
-    { "id": "entbannung", "name": "Entbannung", "emoji": "🔓", "stil": 2, "beschreibung": "Antrag auf Aufhebung einer Strafe." },
-    { "id": "fraktion", "name": "Fraktionsanliegen", "emoji": "🚨", "stil": 3, "beschreibung": "Anliegen an Polizei, Feuerwehr oder Rettungsdienst." }
+    { "id": "leitung", "name": "Leitungsebene-Anliegen", "emoji": "👑", "beschreibung": "Anliegen an die Serverleitung." },
+    { "id": "immobilien", "name": "Immobilien-Anliegen", "emoji": "🏠", "beschreibung": "Fragen zu Häusern, Grundstücken und Immobilien." },
+    { "id": "fraktion", "name": "Fraktions-Anliegen", "emoji": "🚨", "beschreibung": "Anliegen zu Polizei, Feuerwehr, Rettungsdienst usw." },
+    { "id": "bewerbung", "name": "Bewerbungs-Anliegen", "emoji": "📝", "beschreibung": "Fragen zu deiner Bewerbung." },
+    { "id": "support", "name": "Support-Anliegen", "emoji": "❓", "beschreibung": "Allgemeine Fragen und Probleme." },
+    { "id": "partner", "name": "Partnerschafts-Anliegen", "emoji": "🤝", "beschreibung": "Partnerschaftsanfragen mit anderen Servern." },
+    { "id": "highteam", "name": "HighTeam-Anliegen", "emoji": "🛡️", "beschreibung": "Anliegen an das HighTeam." },
+    { "id": "build", "name": "Build-Ticket", "emoji": "🏗️", "beschreibung": "Bauprojekte, Maps und Build-Anfragen." },
+    { "id": "teambeschwerde", "name": "Teambeschwerde", "emoji": "⚠️", "beschreibung": "Beschwerde über ein Teammitglied." }
   ]
 }

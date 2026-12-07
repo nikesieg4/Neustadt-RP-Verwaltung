@@ -1,5 +1,6 @@
 import regelwerk from "../content/regelwerk.md";
 import serverinfo from "../content/serverinfo.md";
+import ticketPanel from "../content/ticket-panel.md";
 import bewerbungData from "../content/bewerbung.json";
 import ticketData from "../content/tickets.json";
 
@@ -29,6 +30,8 @@ export interface TicketArt {
   stil?: number;
   beschreibung?: string;
 }
+
+export const TICKET_PANEL_TEXT: string = ticketPanel;
 
 export const BEREICHE: Bereich[] = (bewerbungData as { bereiche: Bereich[] }).bereiche;
 export const TICKET_ARTEN: TicketArt[] = (ticketData as { arten: TicketArt[] }).arten;

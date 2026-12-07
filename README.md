@@ -6,7 +6,7 @@ Discord-Bot für **Neustadt RP** (Notruf Hamburg). Läuft komplett auf **Cloudfl
 
 | Bereich | Was passiert |
 |---|---|
-| 🎫 **Tickets** | Panel mit Knöpfen (Support, Beschwerde, Entbannung, Fraktion). Formular → privater Ticket-Kanal für Spieler + Team. Übernehmen, Schließen, Wieder öffnen, Löschen mit Protokoll (.txt) im Log-Kanal. `/ticket hinzufuegen`, `/ticket entfernen`. |
+| 🎫 **Tickets** | Panel mit Auswahlmenü (9 Kategorien, z. B. Support, Leitungsebene, Teambeschwerde). Jede Ticketart kann ihre eigene Discord-Kategorie haben. Formular → privater Ticket-Kanal für Spieler + Team. Übernehmen, Schließen, Wieder öffnen, Löschen mit Protokoll (.txt) im Log-Kanal. `/ticket hinzufuegen`, `/ticket entfernen`. |
 | 📝 **Bewerbungen** | Bewerbung fürs **Serverteam**: Panel mit Knopf „Jetzt bewerben“ oder `/bewerbung starten`. Bewerbung landet im Bewerbungs-Kanal mit **Annehmen/Ablehnen**. Bewerber bekommt eine DM, bei Annahme optional automatisch eine Rolle. `/bewerbung status`. Web-API für die spätere Webseite: [docs/API.md](docs/API.md). |
 | 📜 **Regelwerk & Infos** | `/posten was:Regelwerk` bzw. `Server-Infos`. Erneutes Posten im selben Kanal ersetzt die alte Version. |
 | 🚨 **RP-Start** | `/posten was:RP-Start-Panel` im Verwaltungskanal. Knopf **RP starten** postet die Ankündigung mit Server-Code `1bar2f7f` (+ Ping) in den RP-Kanal, **RP beenden** markiert sie als beendet. Nur fürs Team. |
@@ -19,7 +19,8 @@ Alles liegt im Ordner [`content/`](content):
 - `regelwerk.md` – das Regelwerk (`#` = Titel, `##` = Abschnitt)
 - `serverinfo.md` – Willkommens-/Info-Text
 - `bewerbung.json` – Fragen der Team-Bewerbung (beliebig viele, je max. 45 Zeichen; im Discord je 5 Fragen pro Formular-Teil)
-- `tickets.json` – Ticket-Arten (max. 5)
+- `ticket-panel.md` – Text des Ticket-Panels
+- `tickets.json` – Ticket-Arten (max. 25)
 
 Datei auf GitHub bearbeiten → speichern (Commit auf `main`) → nach ca. 1 Minute ist der Bot aktualisiert. Danach im Discord nochmal `/posten` ausführen, damit die neue Version im Kanal steht.
 
@@ -57,7 +58,8 @@ Dann **Actions → Deploy auf Cloudflare → Run workflow** (oder einfach etwas 
 Als Admin im Server:
 ```
 /einstellungen team-rolle rolle:@Team
-/einstellungen ticket-kategorie kategorie:TICKETS
+/einstellungen ticket-kategorie kategorie:TICKETS                        (Standard)
+/einstellungen ticket-kategorie kategorie:SUPPORT art:Support-Anliegen  (je Ticketart)
 /einstellungen log-kanal kanal:#bot-log
 /einstellungen bewerbungs-kanal kanal:#bewerbungen-prüfen
 /einstellungen rp-kanal kanal:#rp-ankündigungen

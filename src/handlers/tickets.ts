@@ -29,6 +29,8 @@ const pad = (n: number) => String(n).padStart(4, "0");
 const slug = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 20) || "user";
 
+const channelName = (art: string, id: number, user: string) => `${slug(art).slice(0, 15)}-${pad(id)}-${slug(user)}`;
+
 async function ticketByChannel(env: Env, channelId?: string) {
   if (!channelId) return null;
   return env.DB.prepare("SELECT * FROM tickets WHERE channel_id = ? AND status != 'geloescht'").bind(channelId).first<Ticket>();
@@ -79,9 +81,9 @@ export function submitTicketModal(env: Env, ctx: ExecutionContext, i: Interactio
     let channel: { id: string };
     try {
       channel = await discord(env, "POST", `/guilds/${guildId}/channels`, {
-        name: `ticket-${pad(id)}-${slug(displayName(i))}`,
+        name: channelName(art, id, displayName(i)),
         type: 0,
-        parent_id: cfg.ticket_kategorie || undefined,
+        parent_id: cfg[`ticket_kategorie_${art}`] || cfg.ticket_kategorie || undefined,
         topic: `${t?.name ?? art} • ${values.betreff} • Ersteller: ${displayName(i)} (${uid})`.slice(0, 1024),
         permission_overwrites: overwrites,
       }, `Ticket #${id} von ${displayName(i)}`);
@@ -176,7 +178,7 @@ export async function reopenTicket(env: Env, ctx: ExecutionContext, i: Interacti
   return deferred(env, ctx, i, async () => {
     await discord(env, "PUT", `/channels/${ticket.channel_id}/permissions/${ticket.user_id}`, { type: 1, allow: USER_ALLOW.toString() });
     await env.DB.prepare("UPDATE tickets SET status = 'offen', closed_at = NULL, closed_by = NULL WHERE id = ?").bind(ticket.id).run();
-    await discord(env, "PATCH", `/channels/${ticket.channel_id}`, { name: `ticket-${pad(ticket.id)}-${slug(ticket.user_name ?? "")}` }).catch(() => {});
+    await discord(env, "PATCH", `/channels/${ticket.channel_id}`, { name: channelName(ticket.category, ticket.id, ticket.user_name ?? "") }).catch(() => {});
     return {
       content: `🔓 Ticket wieder geöffnet von <@${userId(i)}>. <@${ticket.user_id}> kann wieder schreiben.`,
       components: [row(button("ticket:close", "Schließen", ButtonStyle.DANGER, "🔒"))],

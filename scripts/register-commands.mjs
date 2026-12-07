@@ -19,9 +19,11 @@ const bereiche = JSON.parse(readFileSync(new URL("content/bewerbung.json", root)
 for (const b of bereiche) {
   for (const f of b.fragen) if (f.frage.length > 45) throw new Error(`Frage zu lang (max. 45 Zeichen): "${f.frage}"`);
 }
+const ticketArten = JSON.parse(readFileSync(new URL("content/tickets.json", root), "utf8")).arten;
+const ticketChoices = ticketArten.slice(0, 25).map((t) => ({ name: t.name, value: t.id }));
 const choices = bereiche.map((b) => ({ name: b.name, value: b.id }));
 const commands = JSON.parse(
-  readFileSync(new URL("src/commands.json", root), "utf8").replaceAll('"__BEREICHE__"', JSON.stringify(choices)),
+  readFileSync(new URL("src/commands.json", root), "utf8").replaceAll('"__BEREICHE__"', JSON.stringify(choices)).replaceAll('"__TICKETARTEN__"', JSON.stringify(ticketChoices)),
 );
 
 const res = await fetch(`https://discord.com/api/v10/applications/${appId}/guilds/${guildId}/commands`, {
