@@ -14,7 +14,7 @@ export const CONFIG_KEYS = {
   schicht_leaderboard: "Kanal des Schicht-Leaderboards (/schicht leaderboard)",
   schicht_quote: "Schicht-Quote in Minuten pro Woche (/schicht quote)",
 } as const;
-export type ConfigKey = keyof typeof CONFIG_KEYS | `bewerbung_rolle_${string}` | `ticket_kategorie_${string}` | "schicht_woche";
+export type ConfigKey = keyof typeof CONFIG_KEYS | `bewerbung_rolle_${string}` | `ticket_kategorie_${string}` | "schicht_woche" | `schicht_quote_rolle_${string}` | `schicht_quote_nutzer_${string}`;
 
 export async function getConfig(env: Env, guildId: string): Promise<Record<string, string>> {
   const { results } = await env.DB.prepare("SELECT key, value FROM config WHERE guild_id = ?")

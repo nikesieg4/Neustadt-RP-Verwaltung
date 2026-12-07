@@ -115,24 +115,81 @@ async function weekTotals(env: Env, guildId: string, from: number, to: number, n
   return [...map.values()].sort((a, b) => b.ms - a.ms);
 }
 
-function quotaMs(cfg: Record<string, string>): number {
+// ---------- Quoten (Person > Rolle > Standard) ----------
+
+/** Quote in ms für eine Person: eigene Quote > höchste Rollen-Quote > Standard-Quote. */
+export function quotaFor(cfg: Record<string, string>, uid: string, roles: string[]): number {
+  const own = cfg[`schicht_quote_nutzer_${uid}`];
+  if (own !== undefined) return Math.round(Number(own) * 60_000);
+  const roleQuotas = roles.map((r) => cfg[`schicht_quote_rolle_${r}`]).filter((v) => v !== undefined).map(Number);
+  if (roleQuotas.length) return Math.round(Math.max(...roleQuotas) * 60_000);
   return Math.round(Number(cfg.schicht_quote || 0) * 60_000);
+}
+
+export async function rememberRoles(env: Env, guildId: string, uid: string, roles: string[] | undefined) {
+  if (!roles) return;
+  await env.DB.prepare(
+    "INSERT INTO member_roles (guild_id, user_id, roles, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(guild_id, user_id) DO UPDATE SET roles = excluded.roles, updated_at = excluded.updated_at",
+  )
+    .bind(guildId, uid, JSON.stringify(roles), Date.now())
+    .run();
+}
+
+/** Rollen aus dem Zwischenspeicher; fehlende (oder > 1 Tag alte) werden bei Discord nachgeladen. */
+async function rolesFor(env: Env, guildId: string, uids: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (!uids.length) return out;
+  const { results } = await env.DB.prepare(
+    `SELECT user_id, roles, updated_at FROM member_roles WHERE guild_id = ? AND user_id IN (${uids.map(() => "?").join(",")})`,
+  )
+    .bind(guildId, ...uids)
+    .all<{ user_id: string; roles: string; updated_at: number }>();
+  const stale: string[] = [];
+  for (const r of results) {
+    out.set(r.user_id, JSON.parse(r.roles));
+    if (Date.now() - r.updated_at > DAY) stale.push(r.user_id);
+  }
+  for (const uid of [...uids.filter((u) => !out.has(u)), ...stale].slice(0, 25)) {
+    try {
+      const m = await discord<{ roles: string[] }>(env, "GET", `/guilds/${guildId}/members/${uid}`);
+      out.set(uid, m.roles);
+      await rememberRoles(env, guildId, uid, m.roles);
+    } catch {
+      if (!out.has(uid)) out.set(uid, []); // nicht mehr auf dem Server
+    }
+  }
+  return out;
+}
+
+function quotaSummary(cfg: Record<string, string>, guildId: string): string[] {
+  const lines: string[] = [];
+  const std = Number(cfg.schicht_quote || 0);
+  lines.push(`**Standard:** ${std ? fmtDuration(std * 60_000) : "keine"}`);
+  for (const [k, v] of Object.entries(cfg)) {
+    const m = k.match(/^schicht_quote_(rolle|nutzer)_(\d+)$/);
+    if (!m) continue;
+    const who = m[1] === "rolle" ? (m[2] === guildId ? "@everyone" : `<@&${m[2]}>`) : `<@${m[2]}>`;
+    lines.push(`${m[1] === "rolle" ? "👥" : "👤"} ${who}: ${Number(v) ? fmtDuration(Number(v) * 60_000) : "keine Quote"}`);
+  }
+  return lines;
 }
 
 // ---------- Leaderboard ----------
 
-function leaderboardEmbed(entries: WeekEntry[], cfg: Record<string, string>, from: number, final: boolean) {
-  const quota = quotaMs(cfg);
+function leaderboardEmbed(entries: WeekEntry[], cfg: Record<string, string>, from: number, final: boolean, roles: Map<string, string[]>) {
+  const quotaOf = (e: WeekEntry) => quotaFor(cfg, e.userId, roles.get(e.userId) ?? []);
   const medals = ["🥇", "🥈", "🥉"];
   const lines = entries.slice(0, 30).map((e, idx) => {
     const status = e.status === "aktiv" ? " 🟢" : e.status === "pausiert" ? " ⏸️" : "";
-    const q = quota ? (e.ms >= quota ? " ✅" : ` ❌ (${Math.floor((e.ms / quota) * 100)} %)`) : "";
+    const quota = quotaOf(e);
+    const q = quota ? (e.ms >= quota ? ` ✅ (${fmtDuration(quota)})` : ` ❌ ${Math.floor((e.ms / quota) * 100)} % von ${fmtDuration(quota)}`) : "";
     return `${medals[idx] ?? `**${idx + 1}.**`} <@${e.userId}>: **${fmtDuration(e.ms)}**${q}${status}`;
   });
-  const reached = quota ? entries.filter((e) => e.ms >= quota).length : 0;
+  const withQuota = entries.filter((e) => quotaOf(e) > 0);
+  const reached = withQuota.filter((e) => e.ms >= quotaOf(e)).length;
   const now = Math.floor(Date.now() / 1000);
   const footer = [
-    quota ? `🎯 Quote: **${fmtDuration(quota)}** pro Woche • erfüllt: **${reached}/${entries.length}**` : "🎯 Keine Quote gesetzt",
+    withQuota.length ? `🎯 Quote erfüllt: **${reached}/${withQuota.length}**` : "🎯 Keine Quote gesetzt",
     final ? "🏁 Endstand dieser Woche" : `🔄 Aktualisiert <t:${now}:R> • 🟢 im Dienst • ⏸️ Pause`,
   ].join("\n");
   return {
@@ -150,7 +207,8 @@ export async function updateLeaderboard(env: Env, guildId: string, cfgIn?: Recor
     const channel = forceNewIn ?? cfg.schicht_leaderboard;
     if (!channel) return;
     const from = weekStart();
-    const embed = leaderboardEmbed(await weekTotals(env, guildId, from, from + 7 * DAY), cfg, from, false);
+    const totals = await weekTotals(env, guildId, from, from + 7 * DAY);
+    const embed = leaderboardEmbed(totals, cfg, from, false, await rolesFor(env, guildId, totals.slice(0, 30).map((e) => e.userId)));
     const old = await env.DB.prepare("SELECT channel_id, message_ids FROM posted_messages WHERE guild_id = ? AND key = 'schicht-leaderboard'")
       .bind(guildId)
       .first<{ channel_id: string; message_ids: string }>();
@@ -187,7 +245,8 @@ export async function scheduledLeaderboards(env: Env) {
         .bind(guild_id)
         .first<{ channel_id: string; message_ids: string }>();
       if (old) {
-        const embed = leaderboardEmbed(await weekTotals(env, guild_id, last, last + 7 * DAY), cfg, last, true);
+        const totals = await weekTotals(env, guild_id, last, last + 7 * DAY);
+        const embed = leaderboardEmbed(totals, cfg, last, true, await rolesFor(env, guild_id, totals.slice(0, 30).map((e) => e.userId)));
         await discord(env, "PATCH", `/channels/${old.channel_id}/messages/${JSON.parse(old.message_ids)[0]}`, { embeds: [embed] }).catch(() => {});
       }
       await setConfig(env, guild_id, "schicht_woche", String(current));
@@ -232,7 +291,9 @@ export async function handleSchichtButton(env: Env, ctx: ExecutionContext, i: In
   const guildId = i.guild_id!;
   const uid = userId(i);
   const cfg = await getConfig(env, guildId);
-  if (action === "view") return reply(await viewText(env, guildId, uid, cfg, true));
+  const myRoles = i.member?.roles ?? [];
+  ctx.waitUntil(rememberRoles(env, guildId, uid, myRoles));
+  if (action === "view") return reply(await viewText(env, guildId, uid, cfg, true, myRoles));
   if (!mayUseShifts(i, cfg)) return reply(`⛔ Nur Mitglieder mit <@&${cfg.schicht_rolle}> können Schichten erfassen.`);
 
   const now = Date.now();
@@ -260,7 +321,7 @@ export async function handleSchichtButton(env: Env, ctx: ExecutionContext, i: In
   } else {
     if (!shift) return reply("ℹ️ Du hast gerade keine Schicht.");
     const final = await endShift(env, shift, now, uid);
-    msg = `🔴 Schicht beendet. Dauer: **${fmtDuration(final)}**.\n\n${await viewText(env, guildId, uid, cfg, false)}`;
+    msg = `🔴 Schicht beendet. Dauer: **${fmtDuration(final)}**.\n\n${await viewText(env, guildId, uid, cfg, false, myRoles)}`;
   }
   ctx.waitUntil(updateLeaderboard(env, guildId, cfg));
   return reply(msg);
@@ -276,13 +337,13 @@ async function endShift(env: Env, shift: Shift, now: number, by: string): Promis
   return shiftDuration({ ...shift, ended_at: now, paused_ms: shift.paused_ms + paused, pause_started_at: null }, now);
 }
 
-async function viewText(env: Env, guildId: string, uid: string, cfg: Record<string, string>, withHeader: boolean): Promise<string> {
+async function viewText(env: Env, guildId: string, uid: string, cfg: Record<string, string>, withHeader: boolean, roles?: string[]): Promise<string> {
   const from = weekStart();
   const totals = await weekTotals(env, guildId, from, from + 7 * DAY);
   const idx = totals.findIndex((e) => e.userId === uid);
   const me = totals[idx];
   const ms = me?.ms ?? 0;
-  const quota = quotaMs(cfg);
+  const quota = quotaFor(cfg, uid, roles ?? (await rolesFor(env, guildId, [uid])).get(uid) ?? []);
   const current = await openShift(env, guildId, uid);
   const lines: string[] = [];
   if (withHeader) lines.push(`📋 **Schichtzeit von <@${uid}> – KW ${weekNumber()}**`);
@@ -314,15 +375,44 @@ export async function schichtCommand(env: Env, ctx: ExecutionContext, i: Interac
   if (sub.name === "ansehen") {
     const target: string = opts.nutzer ?? userId(i);
     if (target !== userId(i) && !team) return reply("⛔ Nur das Team kann die Zeiten anderer sehen.");
-    return reply(await viewText(env, guildId, target, cfg, true));
+    const targetRoles: string[] | undefined =
+      target === userId(i) ? i.member?.roles : i.data.resolved?.members?.[target]?.roles;
+    if (targetRoles) ctx.waitUntil(rememberRoles(env, guildId, target, targetRoles));
+    return reply(await viewText(env, guildId, target, cfg, true, targetRoles));
   }
 
   if (sub.name === "quote") {
-    if (!admin) return reply("⛔ Nur Admins (Server verwalten) können die Quote setzen.");
+    if (!admin) return reply("⛔ Nur Admins (Server verwalten) können Quoten setzen.");
+    if (opts.rolle && opts.nutzer) return reply("❌ Bitte entweder eine Rolle **oder** eine Person angeben, nicht beides.");
     const minutes = Math.round(Number(opts.stunden) * 60);
+    const nice = minutes > 0 ? `**${fmtDuration(minutes * 60_000)}** pro Woche` : "**keine Quote**";
+    if (opts.nutzer) {
+      if (opts.entfernen) await setConfig(env, guildId, `schicht_quote_nutzer_${opts.nutzer}`, null);
+      else await setConfig(env, guildId, `schicht_quote_nutzer_${opts.nutzer}`, String(Math.max(0, minutes)));
+      ctx.waitUntil(updateLeaderboard(env, guildId));
+      return reply(opts.entfernen ? `🎯 Eigene Quote von <@${opts.nutzer}> entfernt (es gilt wieder Rolle/Standard).` : `🎯 Quote für <@${opts.nutzer}>: ${nice}.`);
+    }
+    if (opts.rolle) {
+      if (opts.entfernen) await setConfig(env, guildId, `schicht_quote_rolle_${opts.rolle}`, null);
+      else await setConfig(env, guildId, `schicht_quote_rolle_${opts.rolle}`, String(Math.max(0, minutes)));
+      ctx.waitUntil(updateLeaderboard(env, guildId));
+      return reply(opts.entfernen ? `🎯 Quote der Rolle <@&${opts.rolle}> entfernt.` : `🎯 Quote für Rolle <@&${opts.rolle}>: ${nice}.`);
+    }
     await setConfig(env, guildId, "schicht_quote", minutes > 0 ? String(minutes) : null);
     ctx.waitUntil(updateLeaderboard(env, guildId));
-    return reply(minutes > 0 ? `🎯 Quote gesetzt: **${fmtDuration(minutes * 60_000)}** pro Woche.` : "🎯 Quote entfernt.");
+    return reply(minutes > 0 ? `🎯 Standard-Quote: ${nice}.` : "🎯 Standard-Quote entfernt.");
+  }
+
+  if (sub.name === "quoten") {
+    return reply({
+      embeds: [
+        {
+          title: "🎯 Schicht-Quoten",
+          description: `${quotaSummary(cfg, guildId).join("\n")}\n\n*Reihenfolge: eigene Quote einer Person > höchste Quote ihrer Rollen > Standard.*`.slice(0, 4000),
+          color: Colors.BLUE,
+        },
+      ],
+    });
   }
 
   if (sub.name === "anpassen") {

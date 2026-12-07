@@ -82,9 +82,13 @@
       { "type": 1, "name": "ansehen", "description": "Zeigt die Schichtzeit dieser Woche.", "options": [
         { "type": 6, "name": "nutzer", "description": "Andere Person (nur Team)", "required": false }
       ] },
-      { "type": 1, "name": "quote", "description": "Setzt die Wochen-Quote (Admin). 0 = keine Quote.", "options": [
-        { "type": 10, "name": "stunden", "description": "Stunden pro Woche, z. B. 5 oder 2.5", "required": true, "min_value": 0, "max_value": 168 }
+      { "type": 1, "name": "quote", "description": "Wochen-Quote setzen (Admin): Standard, für eine Rolle oder eine Person.", "options": [
+        { "type": 10, "name": "stunden", "description": "Stunden pro Woche, z. B. 5 oder 2.5 (0 = keine Quote)", "required": true, "min_value": 0, "max_value": 168 },
+        { "type": 8, "name": "rolle", "description": "Quote nur für diese Rolle", "required": false },
+        { "type": 6, "name": "nutzer", "description": "Quote nur für diese Person", "required": false },
+        { "type": 5, "name": "entfernen", "description": "Eigene Quote der Rolle/Person wieder entfernen", "required": false }
       ] },
+      { "type": 1, "name": "quoten", "description": "Zeigt alle gesetzten Quoten.", "options": [] },
       { "type": 1, "name": "leaderboard", "description": "Postet das Leaderboard in diesem Kanal (Admin).", "options": [] },
       { "type": 1, "name": "anpassen", "description": "Zeit für jemanden hinzufügen/abziehen (Admin).", "options": [
         { "type": 6, "name": "nutzer", "description": "Person", "required": true },
