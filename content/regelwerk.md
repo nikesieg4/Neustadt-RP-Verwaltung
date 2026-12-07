@@ -1,6 +1,6 @@
 # 📜 Regelwerk – Neustadt RP
 
-Willkommen bei **Neustadt RP**, dem Notruf-Hamburg-Roleplay-Server. Mit dem Beitritt akzeptierst du dieses Regelwerk. Unwissenheit schützt nicht vor Strafe. *(Entwurf: Bitte vom Team prüfen und anpassen. Datei: `content/regelwerk.md`)*
+Willkommen bei **Neustadt RP**, dem Notruf-Hamburg-Roleplay-Server. Mit dem Beitritt akzeptierst du dieses Regelwerk. Unwissenheit schützt nicht vor Strafe.
 
 ## §1 Allgemeines
 1. Behandle alle Mitglieder respektvoll. Beleidigungen, Diskriminierung und Hetze sind verboten.
