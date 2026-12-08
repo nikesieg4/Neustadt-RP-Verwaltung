@@ -2,6 +2,7 @@ import type { Env } from "./env";
 import { InteractionType, json, reply, ResponseType, type Interaction } from "./discord";
 import { verifyDiscordRequest } from "./verify";
 import { scheduledTeamliste } from "./handlers/teamliste";
+import { rangCommand } from "./handlers/rang";
 export { Gateway } from "./gateway";
 import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./handlers/schicht";
 import { handleApi } from "./api";
@@ -77,6 +78,8 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
       case "bewerbung":
         if (sub === "status") return statusCommand(env, i);
         return showApplicationForm(env, i, i.data.options[0].options?.[0]?.value ?? BEREICHE[0].id);
+      case "rang":
+        return rangCommand(env, ctx, i);
       case "schicht":
         return schichtCommand(env, ctx, i);
       case "rp":

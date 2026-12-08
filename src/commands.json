@@ -39,6 +39,7 @@
       { "type": 1, "name": "bewerbungs-kanal", "description": "Kanal, in dem Bewerbungen geprüft werden.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0] } ] },
       { "type": 1, "name": "rp-kanal", "description": "Kanal für die RP-Start-Ankündigung.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0, 5] } ] },
       { "type": 1, "name": "rp-ping-rolle", "description": "Rolle, die beim RP-Start gepingt wird.", "options": [ { "type": 8, "name": "rolle", "description": "Rolle", "required": true } ] },
+      { "type": 1, "name": "uprank-kanal", "description": "Kanal für Uprank-/Downrank-Ankündigungen.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0, 5] } ] },
       { "type": 1, "name": "schicht-rolle", "description": "Nur diese Rolle darf Schichten erfassen (sonst alle).", "options": [ { "type": 8, "name": "rolle", "description": "Rolle", "required": true } ] },
       { "type": 1, "name": "server-code", "description": "Server-Code für die RP-Start-Nachricht.", "options": [ { "type": 3, "name": "code", "description": "z. B. 1bar2f7f", "required": true, "max_length": 50 } ] },
       { "type": 1, "name": "bewerbungs-rolle", "description": "Rolle, die man bei angenommener Bewerbung bekommt.", "options": [
@@ -100,6 +101,41 @@
       ] },
       { "type": 1, "name": "beenden", "description": "Beendet die Schicht einer anderen Person (Team).", "options": [
         { "type": 6, "name": "nutzer", "description": "Person", "required": true }
+      ] }
+    ]
+  },
+  {
+    "name": "rang",
+    "description": "Upranks und Downranks im Team.",
+    "default_member_permissions": "268435456",
+    "dm_permission": false,
+    "options": [
+      { "type": 1, "name": "uprank", "description": "Befördert jemanden und kündigt es an.", "options": [
+        { "type": 6, "name": "nutzer", "description": "Wer?", "required": true },
+        { "type": 8, "name": "vorher", "description": "Bisheriger Rang (wird entfernt)", "required": false },
+        { "type": 8, "name": "nachher", "description": "Neuer Rang (wird vergeben)", "required": false },
+        { "type": 8, "name": "zusatz1", "description": "Zusätzlicher Rang", "required": false },
+        { "type": 8, "name": "zusatz2", "description": "Zusätzlicher Rang", "required": false },
+        { "type": 8, "name": "zusatz3", "description": "Zusätzlicher Rang", "required": false },
+        { "type": 8, "name": "entfernen1", "description": "Rang entfernen", "required": false },
+        { "type": 8, "name": "entfernen2", "description": "Rang entfernen", "required": false },
+        { "type": 8, "name": "entfernen3", "description": "Rang entfernen", "required": false },
+        { "type": 3, "name": "grund", "description": "Grund (steht in der Ankündigung)", "required": false, "max_length": 500 }
+      ] },
+      { "type": 1, "name": "downrank", "description": "Stuft jemanden zurück und kündigt es an.", "options": [
+        { "type": 6, "name": "nutzer", "description": "Wer?", "required": true },
+        { "type": 8, "name": "vorher", "description": "Bisheriger Rang (wird entfernt)", "required": false },
+        { "type": 8, "name": "nachher", "description": "Neuer Rang (wird vergeben)", "required": false },
+        { "type": 8, "name": "zusatz1", "description": "Zusätzlicher Rang", "required": false },
+        { "type": 8, "name": "zusatz2", "description": "Zusätzlicher Rang", "required": false },
+        { "type": 8, "name": "zusatz3", "description": "Zusätzlicher Rang", "required": false },
+        { "type": 8, "name": "entfernen1", "description": "Rang entfernen", "required": false },
+        { "type": 8, "name": "entfernen2", "description": "Rang entfernen", "required": false },
+        { "type": 8, "name": "entfernen3", "description": "Rang entfernen", "required": false },
+        { "type": 3, "name": "grund", "description": "Grund (steht in der Ankündigung)", "required": false, "max_length": 500 }
+      ] },
+      { "type": 1, "name": "verlauf", "description": "Zeigt die Rangänderungen einer Person.", "options": [
+        { "type": 6, "name": "nutzer", "description": "Wer?", "required": true }
       ] }
     ]
   }

@@ -12,6 +12,7 @@ const SUB_TO_KEY: Record<string, ConfigKey> = {
   "rp-ping-rolle": "rp_ping_rolle",
   "server-code": "server_code",
   "schicht-rolle": "schicht_rolle",
+  "uprank-kanal": "uprank_kanal",
 };
 
 function fmt(key: string, value: string | undefined, guildId: string): string {
