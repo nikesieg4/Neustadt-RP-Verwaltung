@@ -16,16 +16,28 @@ export const CONFIG_KEYS = {
 } as const;
 export type ConfigKey = keyof typeof CONFIG_KEYS | `bewerbung_rolle_${string}` | `ticket_kategorie_${string}` | "schicht_woche" | `schicht_quote_rolle_${string}` | `schicht_quote_nutzer_${string}`;
 
+// Kurzer Zwischenspeicher, damit nicht jeder Klick die Datenbank fragt.
+const CACHE_MS = 30_000;
+const cache = new Map<string, { at: number; data: Record<string, string> }>();
+
 export async function getConfig(env: Env, guildId: string): Promise<Record<string, string>> {
+  const hit = cache.get(guildId);
+  if (hit && Date.now() - hit.at < CACHE_MS) return { ...hit.data };
   const { results } = await env.DB.prepare("SELECT key, value FROM config WHERE guild_id = ?")
     .bind(guildId)
     .all<{ key: string; value: string }>();
   const out: Record<string, string> = {};
   for (const r of results) out[r.key] = r.value;
-  return out;
+  cache.set(guildId, { at: Date.now(), data: out });
+  return { ...out };
 }
 
 export async function setConfig(env: Env, guildId: string, key: ConfigKey, value: string | null) {
+  const hit = cache.get(guildId);
+  if (hit) {
+    if (value === null) delete hit.data[key];
+    else hit.data[key] = value;
+  }
   if (value === null) {
     await env.DB.prepare("DELETE FROM config WHERE guild_id = ? AND key = ?").bind(guildId, key).run();
   } else {

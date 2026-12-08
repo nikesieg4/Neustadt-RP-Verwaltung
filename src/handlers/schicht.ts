@@ -129,7 +129,7 @@ export function quotaFor(cfg: Record<string, string>, uid: string, roles: string
 export async function rememberRoles(env: Env, guildId: string, uid: string, roles: string[] | undefined) {
   if (!roles) return;
   await env.DB.prepare(
-    "INSERT INTO member_roles (guild_id, user_id, roles, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(guild_id, user_id) DO UPDATE SET roles = excluded.roles, updated_at = excluded.updated_at",
+    "INSERT INTO member_roles (guild_id, user_id, roles, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(guild_id, user_id) DO UPDATE SET roles = excluded.roles, updated_at = excluded.updated_at WHERE member_roles.roles != excluded.roles OR member_roles.updated_at < excluded.updated_at - 43200000",
   )
     .bind(guildId, uid, JSON.stringify(roles), Date.now())
     .run();
@@ -254,7 +254,10 @@ export async function scheduledLeaderboards(env: Env) {
       continue;
     }
     if (!last) await setConfig(env, guild_id, "schicht_woche", String(current));
-    await updateLeaderboard(env, guild_id, cfg);
+    // Nur auffrischen, wenn gerade jemand im Dienst ist (sonst ändert sich nichts).
+    // Start/Pause/Ende aktualisieren das Leaderboard ohnehin sofort.
+    const running = await env.DB.prepare("SELECT 1 FROM shifts WHERE guild_id = ? AND status != 'beendet' LIMIT 1").bind(guild_id).first();
+    if (running) await updateLeaderboard(env, guild_id, cfg);
   }
 }
 
