@@ -70,10 +70,11 @@ Diese Regeln gelten für das Roleplay auf unseren **Notruf-Hamburg**-Servern. Mi
 **8.6 Gangkriege:** Die Polizei mischt sich nicht grundlos ein.
 **8.7 Blitzer:** Maximal **1 Blitzer pro Standort**.
 
-## §9 Rettungsdienst & Notarzt
+## §9 Rettungsdienst, Notarzt & Feuerwehr
 **9.1 Behandlungspflicht:** Jede bewusstlose oder verletzte Person wird behandelt.
 **9.2 Neutralität:** Keine Diskriminierung oder Bevorzugung.
 **9.3 Krankenhaus:** Nach der Behandlung wird ein Krankenhausbesuch empfohlen solange die Verletzung versteckte schäden mit sich führen könnte.
+**9.4 Feuerwehr – Vorrang mit Dienstnummer:** Spieler mit **Dienstnummer** haben bei der Feuerwehr Vorrang, z. B. bei der **Einsatzleitung**, der Fahrzeugwahl und wichtigen Positionen im Einsatz. Ihre Anweisungen sind von Spielern ohne Dienstnummer zu befolgen.
 
 ## §10 Geiselnahmen
 **10.1 Allgemeine Regeln:**

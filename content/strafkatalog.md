@@ -67,7 +67,7 @@ Hier siehst du, welche Strafe bei welchem Verstoß in der Regel folgt. Angegeben
 
 ## 🚓 Ingame: Fraktionen
 **Polizei-Regeln (8.1–8.7):** Ermahnung ➜ Warn ➜ Fraktionsausschluss
-**Rettungsdienst-Regeln (9.1–9.3):** Ermahnung ➜ Warn ➜ Fraktionsausschluss
+**Rettungsdienst-/Feuerwehr-Regeln (9.1–9.4):** Ermahnung ➜ Warn ➜ Fraktionsausschluss
 **Geiselnahme-Regeln (10.1–10.5):** Warn ➜ Bann 1 Tag ➜ Bann 3 Tage
 **Bewusstlos reden/schreiben (11.1):** Ermahnung ➜ Warn ➜ Kick
 **Sofort zurück in den Kampf (11.3, 11.4):** Warn ➜ Bann 1 Tag ➜ Bann 3 Tage
