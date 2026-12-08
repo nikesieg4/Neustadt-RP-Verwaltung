@@ -134,7 +134,16 @@
         { "type": 8, "name": "entfernen3", "description": "Rang entfernen", "required": false },
         { "type": 3, "name": "grund", "description": "Grund (steht in der Ankündigung)", "required": false, "max_length": 500 }
       ] },
-      { "type": 1, "name": "verlauf", "description": "Zeigt die Rangänderungen einer Person.", "options": [
+      { "type": 1, "name": "warn", "description": "Gibt einen Teamwarn (1. ➜ 2. ➜ 3. Warn = Teamsperre).", "options": [
+        { "type": 6, "name": "nutzer", "description": "Wer?", "required": true },
+        { "type": 3, "name": "grund", "description": "Grund", "required": true, "max_length": 500 }
+      ] },
+      { "type": 1, "name": "unwarn", "description": "Entfernt einen Warn (oder alle).", "options": [
+        { "type": 6, "name": "nutzer", "description": "Wer?", "required": true },
+        { "type": 5, "name": "alle", "description": "Alle Warns entfernen", "required": false },
+        { "type": 3, "name": "grund", "description": "Grund", "required": false, "max_length": 500 }
+      ] },
+      { "type": 1, "name": "verlauf", "description": "Zeigt Rangänderungen und Warns einer Person.", "options": [
         { "type": 6, "name": "nutzer", "description": "Wer?", "required": true }
       ] }
     ]

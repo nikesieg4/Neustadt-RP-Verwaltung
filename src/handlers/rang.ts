@@ -15,7 +15,7 @@ const MANAGE_ROLES = 1n << 28n;
 const mention = (id: string) => `<@&${id}>`;
 const list = (ids: string[]) => (ids.length ? ids.map(mention).join(", ") : "–");
 
-/** /rang uprank|downrank|verlauf */
+/** /rang uprank|downrank|warn|unwarn|verlauf */
 export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interaction): Promise<Response> {
   const guildId = i.guild_id!;
   const sub = i.data.options[0];
@@ -24,6 +24,7 @@ export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interactio
   if (!hasPerm(i, MANAGE_ROLES)) return reply("⛔ Dafür brauchst du die Berechtigung **Rollen verwalten**.");
 
   if (sub.name === "verlauf") return verlauf(env, guildId, opts.nutzer);
+  if (sub.name === "warn" || sub.name === "unwarn") return warnCommand(env, ctx, i, sub.name, opts);
 
   const typ = sub.name === "downrank" ? "downrank" : "uprank";
   const target: string = opts.nutzer;
@@ -114,7 +115,107 @@ async function verlauf(env: Env, guildId: string, target: string): Promise<Respo
       JSON.parse(r.hinzugefuegt).length ? `➕ ${list(JSON.parse(r.hinzugefuegt))}` : "",
       JSON.parse(r.entfernt).length ? `➖ ${list(JSON.parse(r.entfernt))}` : "",
     ].filter(Boolean).join(" ");
+    if (r.typ === "warn" || r.typ === "unwarn") {
+      return `${r.typ === "warn" ? "⚠️" : "✅"} <t:${Math.floor(r.created_at / 1000)}:d> ${r.typ === "warn" ? "Warn" : "Warn entfernt"}: ${r.vorher ? mention(r.vorher) : "–"} ➜ ${r.nachher ? mention(r.nachher) : "–"} • von <@${r.von}>${r.grund ? `\n  *${r.grund.slice(0, 100)}*` : ""}`;
+    }
     return `${r.typ === "uprank" ? "📈" : "📉"} <t:${Math.floor(r.created_at / 1000)}:d> ${r.vorher ? mention(r.vorher) : "–"} ➜ ${r.nachher ? mention(r.nachher) : "–"} ${extra} • von <@${r.von}>${r.grund ? `\n  *${r.grund.slice(0, 100)}*` : ""}`;
   });
   return reply({ embeds: [{ title: "📜 Rangverlauf", description: `<@${target}>\n\n${lines.join("\n")}`.slice(0, 4000), color: Colors.BLUE }] });
+}
+
+// ---------- Warns ----------
+
+/** Warn-Rollen (Stufe 1, 2, 3 = Teamsperre) aus wrangler.toml */
+function warnRoles(env: Env): string[] {
+  return (env.WARN_ROLLEN ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, action: "warn" | "unwarn", opts: Record<string, any>): Promise<Response> {
+  const guildId = i.guild_id!;
+  const target: string = opts.nutzer;
+  const grund: string | undefined = opts.grund;
+  const levels = warnRoles(env);
+  if (levels.length < 3) return reply("⚙️ Die Warn-Rollen sind nicht eingerichtet (WARN_ROLLEN in wrangler.toml).");
+  if (target === userId(i)) return reply("⛔ Du kannst dich nicht selbst verwarnen.");
+  if (action === "warn" && !grund) return reply("❌ Bitte einen Grund angeben.");
+
+  return deferred(env, ctx, i, async () => {
+    const [roles, guild, member] = await Promise.all([
+      discord<Role[]>(env, "GET", `/guilds/${guildId}/roles`),
+      discord<{ owner_id: string }>(env, "GET", `/guilds/${guildId}`),
+      discord<{ roles: string[] }>(env, "GET", `/guilds/${guildId}/members/${target}`),
+    ]);
+    const pos = new Map(roles.map((r) => [r.id, r.position]));
+    const top = (ids: string[]) => Math.max(0, ...ids.filter((r) => !levels.includes(r)).map((r) => pos.get(r) ?? 0));
+    const isOwner = guild.owner_id === userId(i);
+    if (!isOwner && top(member.roles) >= top(i.member?.roles ?? [])) {
+      return "⛔ Du kannst nur Personen verwarnen, deren höchste Rolle unter deiner liegt.";
+    }
+
+    // Aktuelle Stufe = höchste Warn-Rolle, die die Person hat (0 = keine)
+    const current = levels.reduce((lvl, r, idx) => (member.roles.includes(r) ? idx + 1 : lvl), 0);
+    let next: number;
+    if (action === "warn") {
+      if (current >= 3) return `ℹ️ <@${target}> hat bereits die höchste Stufe (${mention(levels[2])}).`;
+      next = current + 1;
+    } else {
+      if (current === 0) return `ℹ️ <@${target}> hat keinen Warn.`;
+      next = opts.alle ? 0 : current - 1;
+    }
+
+    const reason = `${action} von ${userId(i)}${grund ? `: ${grund}` : ""}`.slice(0, 400);
+    // Alle Warn-Rollen entfernen, die nicht zur neuen Stufe passen, dann die neue vergeben
+    for (const r of levels) {
+      if (member.roles.includes(r) && r !== levels[next - 1]) {
+        await discord(env, "DELETE", `/guilds/${guildId}/members/${target}/roles/${r}`, undefined, reason);
+      }
+    }
+    if (next > 0) await discord(env, "PUT", `/guilds/${guildId}/members/${target}/roles/${levels[next - 1]}`, undefined, reason);
+
+    const before = current ? levels[current - 1] : null;
+    const after = next ? levels[next - 1] : null;
+    await env.DB.prepare(
+      "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, grund, von, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+      .bind(guildId, target, action, before, after, grund ?? null, userId(i), Date.now())
+      .run();
+
+    const sperre = action === "warn" && next === 3;
+    const embed =
+      action === "warn"
+        ? {
+            title: sperre ? "⛔┃Teamsperre" : `⚠️┃Teamwarn (${next}/3)`,
+            description: sperre
+              ? `<@${target}> hat den **3. Warn** erhalten und ist damit **für das Team gesperrt**.`
+              : `<@${target}> hat einen Warn erhalten.${next === 2 ? " Beim nächsten Warn folgt die **Teamsperre**." : ""}`,
+            color: sperre ? Colors.RED : Colors.ORANGE,
+            fields: [
+              { name: "Stufe", value: mention(after!), inline: true },
+              { name: "Durchgeführt von", value: `<@${userId(i)}>`, inline: true },
+              { name: "Grund", value: grund!.slice(0, 1024), inline: false },
+            ],
+          }
+        : {
+            title: "✅┃Warn entfernt",
+            description: `Bei <@${target}> wurde ${opts.alle ? "**jeder Warn**" : "ein Warn"} entfernt.`,
+            color: Colors.GREEN,
+            fields: [
+              { name: "Vorher", value: before ? mention(before) : "–", inline: true },
+              { name: "Jetzt", value: after ? mention(after) : "kein Warn", inline: true },
+              { name: "Durchgeführt von", value: `<@${userId(i)}>`, inline: true },
+              ...(grund ? [{ name: "Grund", value: grund.slice(0, 1024), inline: false }] : []),
+            ],
+          };
+    const full = { ...embed, footer: { text: "Neustadt RP • Teamverwaltung" }, timestamp: new Date().toISOString() };
+
+    const cfg = await getConfig(env, guildId);
+    const channel = cfg.uprank_kanal || i.channel_id!;
+    await discord(env, "POST", `/channels/${channel}/messages`, {
+      content: `<@${target}>`,
+      allowed_mentions: { users: [target] },
+      embeds: [full],
+    });
+    ctx.waitUntil(log(env, cfg, { ...full, title: `${full.title} (Log)` }));
+    return `✅ ${action === "warn" ? `Warn ${next}/3` : "Warn entfernt"} für <@${target}> und in <#${channel}> angekündigt.`;
+  });
 }
