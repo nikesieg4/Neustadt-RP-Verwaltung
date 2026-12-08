@@ -172,27 +172,62 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
     }
     if (next > 0) await discord(env, "PUT", `/guilds/${guildId}/members/${target}/roles/${levels[next - 1]}`, undefined, reason);
 
+    const cfg = await getConfig(env, guildId);
+    const sperre = action === "warn" && next === 3;
+    let removedTeam: string[] = [];
+    let restored: string[] = [];
+    let teamNote = "";
+    if (sperre) {
+      // Teamsperre: alle Rollen ab der Team-Rolle aufwärts entfernen (werden beim Unwarn zurückgegeben)
+      const teamPos = cfg.team_rolle ? pos.get(cfg.team_rolle) : undefined;
+      if (teamPos === undefined) {
+        teamNote = "\n⚠️ Keine Team-Rolle eingestellt (`/einstellungen team-rolle`), deshalb wurden keine Teamrollen entfernt.";
+      } else {
+        const managed = new Set(roles.filter((r) => r.managed).map((r) => r.id));
+        const toRemove = member.roles.filter((r) => !levels.includes(r) && !managed.has(r) && (pos.get(r) ?? -1) >= teamPos);
+        const failed: string[] = [];
+        for (const r of toRemove) {
+          await discord(env, "DELETE", `/guilds/${guildId}/members/${target}/roles/${r}`, undefined, `Teamsperre: ${reason}`)
+            .then(() => removedTeam.push(r))
+            .catch(() => failed.push(r));
+        }
+        if (failed.length) teamNote = `\n⚠️ Nicht entfernt (Bot-Rolle zu niedrig?): ${list(failed)}`;
+      }
+    } else if (action === "unwarn" && current === 3) {
+      // Teamsperre aufgehoben: Rollen von der letzten Sperre zurückgeben
+      const last = await env.DB.prepare(
+        "SELECT entfernt FROM rank_changes WHERE guild_id = ? AND user_id = ? AND typ = 'warn' AND nachher = ? ORDER BY id DESC LIMIT 1",
+      )
+        .bind(guildId, target, levels[2])
+        .first<{ entfernt: string }>();
+      for (const r of JSON.parse(last?.entfernt ?? "[]") as string[]) {
+        await discord(env, "PUT", `/guilds/${guildId}/members/${target}/roles/${r}`, undefined, `Teamsperre aufgehoben: ${reason}`)
+          .then(() => restored.push(r))
+          .catch(() => {});
+      }
+    }
+
     const before = current ? levels[current - 1] : null;
     const after = next ? levels[next - 1] : null;
     await env.DB.prepare(
-      "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, grund, von, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, hinzugefuegt, entfernt, grund, von, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
-      .bind(guildId, target, action, before, after, grund ?? null, userId(i), Date.now())
+      .bind(guildId, target, action, before, after, JSON.stringify(restored), JSON.stringify(removedTeam), grund ?? null, userId(i), Date.now())
       .run();
 
-    const sperre = action === "warn" && next === 3;
     const embed =
       action === "warn"
         ? {
             title: sperre ? "⛔┃Teamsperre" : `⚠️┃Teamwarn (${next}/3)`,
             description: sperre
-              ? `<@${target}> hat den **3. Warn** erhalten und ist damit **für das Team gesperrt**.`
+              ? `<@${target}> hat den **3. Warn** erhalten und ist damit **für das Team gesperrt**.${removedTeam.length ? " Die Teamrollen wurden entfernt." : ""}`
               : `<@${target}> hat einen Warn erhalten.${next === 2 ? " Beim nächsten Warn folgt die **Teamsperre**." : ""}`,
             color: sperre ? Colors.RED : Colors.ORANGE,
             fields: [
               { name: "Stufe", value: mention(after!), inline: true },
               { name: "Durchgeführt von", value: `<@${userId(i)}>`, inline: true },
               { name: "Grund", value: grund!.slice(0, 1024), inline: false },
+              ...(removedTeam.length ? [{ name: "➖ Entfernte Teamrollen", value: list(removedTeam).slice(0, 1024), inline: false }] : []),
             ],
           }
         : {
@@ -204,11 +239,11 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
               { name: "Jetzt", value: after ? mention(after) : "kein Warn", inline: true },
               { name: "Durchgeführt von", value: `<@${userId(i)}>`, inline: true },
               ...(grund ? [{ name: "Grund", value: grund.slice(0, 1024), inline: false }] : []),
+              ...(restored.length ? [{ name: "➕ Zurückgegebene Teamrollen", value: list(restored).slice(0, 1024), inline: false }] : []),
             ],
           };
     const full = { ...embed, footer: { text: "Neustadt RP • Teamverwaltung" }, timestamp: new Date().toISOString() };
 
-    const cfg = await getConfig(env, guildId);
     const channel = cfg.uprank_kanal || i.channel_id!;
     await discord(env, "POST", `/channels/${channel}/messages`, {
       content: `<@${target}>`,
@@ -216,6 +251,6 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
       embeds: [full],
     });
     ctx.waitUntil(log(env, cfg, { ...full, title: `${full.title} (Log)` }));
-    return `✅ ${action === "warn" ? `Warn ${next}/3` : "Warn entfernt"} für <@${target}> und in <#${channel}> angekündigt.`;
+    return `✅ ${action === "warn" ? `Warn ${next}/3` : "Warn entfernt"} für <@${target}> und in <#${channel}> angekündigt.${teamNote}`;
   });
 }
