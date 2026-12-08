@@ -221,7 +221,7 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
             title: sperre ? "⛔┃Teamsperre" : `⚠️┃Teamwarn (${next}/3)`,
             description: sperre
               ? `<@${target}> hat den **3. Warn** erhalten und ist damit **für das Team gesperrt**.${removedTeam.length ? " Die Teamrollen wurden entfernt." : ""}`
-              : `<@${target}> hat einen Warn erhalten.${next === 2 ? " Beim nächsten Warn folgt die **Teamsperre**." : ""}`,
+              : `<@${target}> hat einen Warn erhalten.${next === 2 ? " Beim nächsten Warn folgt die **Teamsperre**." : ""}\nOhne neuen Warn sinkt die Stufe <t:${Math.floor((Date.now() + WARN_ABLAUF_MS) / 1000)}:R> automatisch.`,
             color: sperre ? Colors.RED : Colors.ORANGE,
             fields: [
               { name: "Stufe", value: mention(after!), inline: true },
@@ -253,4 +253,57 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
     ctx.waitUntil(log(env, cfg, { ...full, title: `${full.title} (Log)` }));
     return `✅ ${action === "warn" ? `Warn ${next}/3` : "Warn entfernt"} für <@${target}> und in <#${channel}> angekündigt.${teamNote}`;
   });
+}
+
+// ---------- Ablauf nach 30 Tagen ----------
+
+export const WARN_ABLAUF_MS = 30 * 86_400_000;
+
+/**
+ * Cron (stündlich): Warns, deren letzte Änderung über 30 Tage her ist, sinken um eine Stufe
+ * (2. Warn ➜ 1. Warn ➜ kein Warn). Jede Stufe läuft 30 Tage nach der letzten Änderung ab.
+ * Die Teamsperre (3. Warn) läuft nicht automatisch ab.
+ */
+export async function expireWarns(env: Env) {
+  const levels = warnRoles(env);
+  if (levels.length < 3) return;
+  const { results } = await env.DB.prepare(
+    `SELECT rc.guild_id, rc.user_id, rc.nachher, rc.created_at FROM rank_changes rc
+     WHERE rc.typ IN ('warn', 'unwarn') AND rc.nachher IS NOT NULL AND rc.nachher != ? AND rc.created_at < ?
+       AND rc.id = (SELECT MAX(r2.id) FROM rank_changes r2 WHERE r2.guild_id = rc.guild_id AND r2.user_id = rc.user_id AND r2.typ IN ('warn', 'unwarn'))
+     LIMIT 20`,
+  )
+    .bind(levels[2], Date.now() - WARN_ABLAUF_MS)
+    .all<{ guild_id: string; user_id: string; nachher: string; created_at: number }>();
+
+  for (const r of results) {
+    const level = levels.indexOf(r.nachher) + 1; // 1 oder 2
+    const next = level - 1;
+    try {
+      let roles: string[] | null = null;
+      try {
+        roles = (await discord<{ roles: string[] }>(env, "GET", `/guilds/${r.guild_id}/members/${r.user_id}`)).roles;
+      } catch {
+        roles = null; // nicht mehr auf dem Server
+      }
+      if (roles) {
+        const reason = "Warn automatisch abgelaufen (30 Tage)";
+        if (roles.includes(r.nachher)) await discord(env, "DELETE", `/guilds/${r.guild_id}/members/${r.user_id}/roles/${r.nachher}`, undefined, reason);
+        if (next > 0) await discord(env, "PUT", `/guilds/${r.guild_id}/members/${r.user_id}/roles/${levels[next - 1]}`, undefined, reason);
+      }
+      await env.DB.prepare(
+        "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, grund, von, created_at) VALUES (?, ?, 'unwarn', ?, ?, ?, ?, ?)",
+      )
+        .bind(r.guild_id, r.user_id, r.nachher, next ? levels[next - 1] : null, "Automatisch abgelaufen (30 Tage)", env.DISCORD_APPLICATION_ID, Date.now())
+        .run();
+      const cfg = await getConfig(env, r.guild_id);
+      await log(env, cfg, {
+        title: "⌛ Warn abgelaufen",
+        description: `<@${r.user_id}>: ${mention(r.nachher)} ➜ ${next ? mention(levels[next - 1]) : "kein Warn"} (30 Tage ohne neuen Warn)${roles ? "" : "\n*Person ist nicht mehr auf dem Server.*"}`,
+        color: Colors.GREEN,
+      });
+    } catch (err) {
+      console.error("Warn-Ablauf fehlgeschlagen", err);
+    }
+  }
 }

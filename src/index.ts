@@ -2,7 +2,7 @@ import type { Env } from "./env";
 import { InteractionType, json, reply, ResponseType, type Interaction } from "./discord";
 import { verifyDiscordRequest } from "./verify";
 import { scheduledTeamliste } from "./handlers/teamliste";
-import { rangCommand } from "./handlers/rang";
+import { expireWarns, rangCommand } from "./handlers/rang";
 export { Gateway } from "./gateway";
 import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./handlers/schicht";
 import { handleApi } from "./api";
@@ -60,6 +60,8 @@ export default {
     // Online-Status: Gateway-Verbindung sicherstellen
     ctx.waitUntil(env.GATEWAY.get(env.GATEWAY.idFromName("main")).fetch("https://gateway/ensure").catch(() => {}));
     ctx.waitUntil(scheduledLeaderboards(env));
+    // Abgelaufene Warns stündlich prüfen
+    if (new Date(_event.scheduledTime).getUTCMinutes() < 10) ctx.waitUntil(expireWarns(env));
     // Teamliste alle 30 Minuten auffrischen
     if (new Date(_event.scheduledTime).getUTCMinutes() % 30 === 0) ctx.waitUntil(scheduledTeamliste(env));
   },
