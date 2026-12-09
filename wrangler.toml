@@ -26,9 +26,18 @@ WARN_ROLLEN = "1579218774941507735,1579218783032311808,1579218788891758613"
 name = "GATEWAY"
 class_name = "Gateway"
 
+# Massen-Rollenvergabe im Hintergrund (/rollevergeben)
+[[durable_objects.bindings]]
+name = "ROLEJOBS"
+class_name = "RoleJobs"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Gateway"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["RoleJobs"]
 
 [[d1_databases]]
 binding = "DB"

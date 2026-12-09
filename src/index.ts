@@ -4,6 +4,9 @@ import { verifyDiscordRequest } from "./verify";
 import { scheduledTeamliste } from "./handlers/teamliste";
 import { expireWarns, rangCommand } from "./handlers/rang";
 export { Gateway } from "./gateway";
+export { RoleJobs } from "./rolejob";
+import { rolleVergeben } from "./handlers/massenrollen";
+import { schichtResetAsk, schichtResetConfirm } from "./handlers/schichtreset";
 import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./handlers/schicht";
 import { handleApi } from "./api";
 import { handlePosten } from "./handlers/posten";
@@ -80,9 +83,12 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
       case "bewerbung":
         if (sub === "status") return statusCommand(env, i);
         return showApplicationForm(env, i, i.data.options[0].options?.[0]?.value ?? BEREICHE[0].id);
+      case "rollevergeben":
+        return rolleVergeben(env, ctx, i);
       case "rang":
         return rangCommand(env, ctx, i);
       case "schicht":
+        if (sub === "reset") return schichtResetAsk(i, i.data.options[0].options?.[0]?.value);
         return schichtCommand(env, ctx, i);
       case "rp":
         return handleRp(env, ctx, i, sub === "ende" ? "end" : "start");
@@ -112,6 +118,7 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
       if (action === "reject") return rejectButton(env, i, Number(arg));
       if (action === "rejectmodal" && isModal) return rejectModal(env, ctx, i, Number(arg));
     }
+    if (area === "schichtreset") return schichtResetConfirm(env, ctx, i, arg, action === "ok");
     if (area === "schicht") return handleSchichtButton(env, ctx, i, action);
     if (area === "rp") {
       if (action === "start") return handleRp(env, ctx, i, "start");
