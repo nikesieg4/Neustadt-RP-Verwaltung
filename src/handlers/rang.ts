@@ -158,6 +158,9 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
     if (action === "warn") {
       if (current >= 3) return `ℹ️ <@${target}> hat bereits die höchste Stufe (${mention(levels[2])}).`;
       next = current + 1;
+      if (next === 3 && (opts.sperre_tage === undefined || opts.sperre_tage === null)) {
+        return `❌ Das wäre der **3. Warn (Teamsperre)**. Bitte gib mit \`sperre_tage\` an, wie lange die Sperre läuft (0 = unbefristet).`;
+      }
     } else {
       if (current === 0) return `ℹ️ <@${target}> hat keinen Warn.`;
       next = opts.alle ? 0 : current - 1;
@@ -174,6 +177,8 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
 
     const cfg = await getConfig(env, guildId);
     const sperre = action === "warn" && next === 3;
+    const sperreTage = sperre ? Math.max(0, Math.trunc(Number(opts.sperre_tage))) : 0;
+    const ablauf = sperre && sperreTage > 0 ? Date.now() + sperreTage * 86_400_000 : null;
     let removedTeam: string[] = [];
     let restored: string[] = [];
     let teamNote = "";
@@ -210,9 +215,9 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
     const before = current ? levels[current - 1] : null;
     const after = next ? levels[next - 1] : null;
     await env.DB.prepare(
-      "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, hinzugefuegt, entfernt, grund, von, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, hinzugefuegt, entfernt, grund, von, created_at, ablauf) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
-      .bind(guildId, target, action, before, after, JSON.stringify(restored), JSON.stringify(removedTeam), grund ?? null, userId(i), Date.now())
+      .bind(guildId, target, action, before, after, JSON.stringify(restored), JSON.stringify(removedTeam), grund ?? null, userId(i), Date.now(), ablauf)
       .run();
 
     const embed =
@@ -225,6 +230,9 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
             color: sperre ? Colors.RED : Colors.ORANGE,
             fields: [
               { name: "Stufe", value: mention(after!), inline: true },
+              ...(sperre
+                ? [{ name: "Dauer", value: ablauf ? `${sperreTage} Tag${sperreTage === 1 ? "" : "e"} • endet <t:${Math.floor(ablauf / 1000)}:f> (<t:${Math.floor(ablauf / 1000)}:R>)` : "**unbefristet**", inline: false }]
+                : []),
               { name: "Durchgeführt von", value: `<@${userId(i)}>`, inline: true },
               { name: "Grund", value: grund!.slice(0, 1024), inline: false },
               ...(removedTeam.length ? [{ name: "➖ Entfernte Teamrollen", value: list(removedTeam).slice(0, 1024), inline: false }] : []),
@@ -260,25 +268,30 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
 export const WARN_ABLAUF_MS = 30 * 86_400_000;
 
 /**
- * Cron (stündlich): Warns, deren letzte Änderung über 30 Tage her ist, sinken um eine Stufe
- * (2. Warn ➜ 1. Warn ➜ kein Warn). Jede Stufe läuft 30 Tage nach der letzten Änderung ab.
- * Die Teamsperre (3. Warn) läuft nicht automatisch ab.
+ * Cron (stündlich):
+ * - 1. und 2. Warn sinken 30 Tage nach der letzten Änderung um eine Stufe.
+ * - Die Teamsperre (3. Warn) endet zum angegebenen Datum: zurück auf den 2. Warn,
+ *   die entfernten Teamrollen werden zurückgegeben. Unbefristete Sperren laufen nicht ab.
  */
 export async function expireWarns(env: Env) {
   const levels = warnRoles(env);
   if (levels.length < 3) return;
+  const now = Date.now();
   const { results } = await env.DB.prepare(
-    `SELECT rc.guild_id, rc.user_id, rc.nachher, rc.created_at FROM rank_changes rc
-     WHERE rc.typ IN ('warn', 'unwarn') AND rc.nachher IS NOT NULL AND rc.nachher != ? AND rc.created_at < ?
+    `SELECT rc.guild_id, rc.user_id, rc.nachher, rc.entfernt FROM rank_changes rc
+     WHERE rc.typ IN ('warn', 'unwarn') AND rc.nachher IS NOT NULL
+       AND ((rc.nachher != ? AND rc.created_at < ?) OR (rc.nachher = ? AND rc.ablauf IS NOT NULL AND rc.ablauf < ?))
        AND rc.id = (SELECT MAX(r2.id) FROM rank_changes r2 WHERE r2.guild_id = rc.guild_id AND r2.user_id = rc.user_id AND r2.typ IN ('warn', 'unwarn'))
      LIMIT 20`,
   )
-    .bind(levels[2], Date.now() - WARN_ABLAUF_MS)
-    .all<{ guild_id: string; user_id: string; nachher: string; created_at: number }>();
+    .bind(levels[2], now - WARN_ABLAUF_MS, levels[2], now)
+    .all<{ guild_id: string; user_id: string; nachher: string; entfernt: string }>();
 
   for (const r of results) {
-    const level = levels.indexOf(r.nachher) + 1; // 1 oder 2
+    const level = levels.indexOf(r.nachher) + 1;
     const next = level - 1;
+    const sperreEnde = level === 3;
+    const text = sperreEnde ? "Teamsperre abgelaufen" : "Warn automatisch abgelaufen (30 Tage)";
     try {
       let roles: string[] | null = null;
       try {
@@ -286,22 +299,36 @@ export async function expireWarns(env: Env) {
       } catch {
         roles = null; // nicht mehr auf dem Server
       }
+      const restored: string[] = [];
       if (roles) {
-        const reason = "Warn automatisch abgelaufen (30 Tage)";
-        if (roles.includes(r.nachher)) await discord(env, "DELETE", `/guilds/${r.guild_id}/members/${r.user_id}/roles/${r.nachher}`, undefined, reason);
-        if (next > 0) await discord(env, "PUT", `/guilds/${r.guild_id}/members/${r.user_id}/roles/${levels[next - 1]}`, undefined, reason);
+        if (roles.includes(r.nachher)) await discord(env, "DELETE", `/guilds/${r.guild_id}/members/${r.user_id}/roles/${r.nachher}`, undefined, text);
+        if (next > 0) await discord(env, "PUT", `/guilds/${r.guild_id}/members/${r.user_id}/roles/${levels[next - 1]}`, undefined, text);
+        if (sperreEnde) {
+          for (const role of JSON.parse(r.entfernt || "[]") as string[]) {
+            await discord(env, "PUT", `/guilds/${r.guild_id}/members/${r.user_id}/roles/${role}`, undefined, text)
+              .then(() => restored.push(role))
+              .catch(() => {});
+          }
+        }
       }
       await env.DB.prepare(
-        "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, grund, von, created_at) VALUES (?, ?, 'unwarn', ?, ?, ?, ?, ?)",
+        "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, hinzugefuegt, grund, von, created_at) VALUES (?, ?, 'unwarn', ?, ?, ?, ?, ?, ?)",
       )
-        .bind(r.guild_id, r.user_id, r.nachher, next ? levels[next - 1] : null, "Automatisch abgelaufen (30 Tage)", env.DISCORD_APPLICATION_ID, Date.now())
+        .bind(r.guild_id, r.user_id, r.nachher, next ? levels[next - 1] : null, JSON.stringify(restored), sperreEnde ? "Teamsperre abgelaufen" : "Automatisch abgelaufen (30 Tage)", env.DISCORD_APPLICATION_ID, Date.now())
         .run();
       const cfg = await getConfig(env, r.guild_id);
-      await log(env, cfg, {
-        title: "⌛ Warn abgelaufen",
-        description: `<@${r.user_id}>: ${mention(r.nachher)} ➜ ${next ? mention(levels[next - 1]) : "kein Warn"} (30 Tage ohne neuen Warn)${roles ? "" : "\n*Person ist nicht mehr auf dem Server.*"}`,
+      const embed = {
+        title: sperreEnde ? "🔓┃Teamsperre beendet" : "⌛ Warn abgelaufen",
+        description: `<@${r.user_id}>: ${mention(r.nachher)} ➜ ${next ? mention(levels[next - 1]) : "kein Warn"}${sperreEnde ? "" : " (30 Tage ohne neuen Warn)"}${restored.length ? `\n➕ Zurückgegebene Teamrollen: ${list(restored)}` : ""}${roles ? "" : "\n*Person ist nicht mehr auf dem Server.*"}`,
         color: Colors.GREEN,
-      });
+      };
+      await log(env, cfg, embed);
+      if (sperreEnde && roles && cfg.uprank_kanal) {
+        await discord(env, "POST", `/channels/${cfg.uprank_kanal}/messages`, {
+          content: `<@${r.user_id}>`, allowed_mentions: { users: [r.user_id] },
+          embeds: [{ ...embed, footer: { text: "Neustadt RP • Teamverwaltung" }, timestamp: new Date().toISOString() }],
+        }).catch(() => {});
+      }
     } catch (err) {
       console.error("Warn-Ablauf fehlgeschlagen", err);
     }
