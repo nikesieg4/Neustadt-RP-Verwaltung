@@ -8,6 +8,7 @@ interface Spieler { id?: string; name: string; anzeige?: string }
 interface LogRow { id: number; art: string; roblox_id: string | null; roblox_name: string; grund: string; dauer: string | null; beweise: string | null; moderator_id: string; created_at: number }
 
 const ART = {
+  warn: { titel: "Verwarnung", emoji: "⚠️", farbe: 0xd29922 },
   kick: { titel: "Kick", emoji: "👢", farbe: Colors.ORANGE },
   bann: { titel: "Bann", emoji: "🔨", farbe: Colors.RED },
 } as const;
@@ -19,7 +20,8 @@ export function spielerlogPanelMessage() {
       {
         title: "🛡️ Ingame-Moderation",
         description:
-          "Hier trägt das Team Kicks und Banns von Roblox-Spielern ein.\n\n" +
+          "Hier trägt das Team Verwarnungen, Kicks und Banns von Roblox-Spielern ein.\n\n" +
+          "⚠️ **Verwarnen**: Spieler wurde verwarnt\n" +
           "👢 **Kick eintragen**: Spieler wurde vom Server gekickt\n" +
           "🔨 **Bann eintragen**: Spieler wurde gebannt\n" +
           "📜 **Logs ansehen**: Alle Einträge zu einem Spieler anzeigen\n\n" +
@@ -30,6 +32,7 @@ export function spielerlogPanelMessage() {
     ],
     components: [
       row(
+        button("spielerlog:warn", "Verwarnen", ButtonStyle.SECONDARY, "⚠️"),
         button("spielerlog:kick", "Kick eintragen", ButtonStyle.SECONDARY, "👢"),
         button("spielerlog:bann", "Bann eintragen", ButtonStyle.DANGER, "🔨"),
         button("spielerlog:suche", "Logs ansehen", ButtonStyle.PRIMARY, "📜"),
@@ -83,6 +86,7 @@ async function findLogs(env: Env, guildId: string, s: Spieler): Promise<LogRow[]
 }
 
 function logsEmbed(s: Spieler, logs: LogRow[]) {
+  const warns = logs.filter((l) => l.art === "warn").length;
   const kicks = logs.filter((l) => l.art === "kick").length;
   const banns = logs.filter((l) => l.art === "bann").length;
   const lines = logs.map((l) => {
@@ -93,7 +97,7 @@ function logsEmbed(s: Spieler, logs: LogRow[]) {
       `${l.beweise ? `\n> 📎 ${l.beweise.replace(/\n/g, " ").slice(0, 150)}` : ""}`
     );
   });
-  let description = `${spielerText(s)}\n👢 ${kicks} Kick(s) • 🔨 ${banns} Bann(s)\n\n`;
+  let description = `${spielerText(s)}\n⚠️ ${warns} Verwarnung(en) • 👢 ${kicks} Kick(s) • 🔨 ${banns} Bann(s)\n\n`;
   for (const l of lines) {
     if (description.length + l.length > 3900) {
       description += "*… ältere Einträge ausgeblendet*";
@@ -104,7 +108,7 @@ function logsEmbed(s: Spieler, logs: LogRow[]) {
   return {
     title: `📜 Logs: ${s.name}`,
     description: logs.length ? description : `${spielerText(s)}\n\nKeine Einträge vorhanden. ✅`,
-    color: banns ? Colors.RED : kicks ? Colors.ORANGE : Colors.GREEN,
+    color: banns ? Colors.RED : kicks ? Colors.ORANGE : warns ? 0xd29922 : Colors.GREEN,
   };
 }
 
@@ -113,7 +117,7 @@ export async function handleSpielerlog(env: Env, ctx: ExecutionContext, i: Inter
   const cfg = await getConfig(env, guildId);
   if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Ingame-Strafen eintragen und ansehen.");
 
-  if (action === "kick" || action === "bann") {
+  if (action === "warn" || action === "kick" || action === "bann") {
     return modal(`spielerlog:modal:${action}`, `${ART[action].emoji} ${ART[action].titel} eintragen`, [
       { custom_id: "spieler", label: "Roblox-Spieler (@Name oder ID)", style: 1, required: true, max_length: 60, placeholder: "@Spielername oder 123456789" },
       { custom_id: "grund", label: "Grund", style: 2, required: true, max_length: 1000 },
@@ -145,7 +149,7 @@ export async function handleSpielerlog(env: Env, ctx: ExecutionContext, i: Inter
     });
   }
 
-  if (action === "modal" && (arg === "kick" || arg === "bann")) {
+  if (action === "modal" && (arg === "warn" || arg === "kick" || arg === "bann")) {
     const v = modalValues(i);
     const art: Art = arg;
     return deferred(env, ctx, i, async () => {

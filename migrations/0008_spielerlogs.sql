@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS player_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   guild_id TEXT NOT NULL,
-  art TEXT NOT NULL,            -- kick | bann
+  art TEXT NOT NULL,            -- warn | kick | bann
   roblox_id TEXT,               -- numerische Roblox-ID, falls bekannt
   roblox_name TEXT NOT NULL,    -- Benutzername (wie eingegeben oder von Roblox)
   grund TEXT NOT NULL,

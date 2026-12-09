@@ -16,7 +16,7 @@
           { "name": "Bewerbungs-Panel", "value": "bewerbung-panel" },
           { "name": "RP-Start-Panel (Verwaltung)", "value": "rp-panel" },
           { "name": "Schicht-Panel", "value": "schicht-panel" },
-          { "name": "Ingame-Moderation (Kick/Bann)", "value": "spielerlog-panel" },
+          { "name": "Ingame-Moderation (Warn/Kick/Bann)", "value": "spielerlog-panel" },
           { "name": "Teamliste", "value": "teamliste" }
         ]
       },
