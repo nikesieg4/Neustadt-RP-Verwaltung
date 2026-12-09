@@ -1,0 +1,22 @@
+name: Kategorie-Sperre
+on:
+  workflow_dispatch:
+    inputs:
+      kategorie:
+        description: Kategorie-ID
+        required: true
+      rolle:
+        description: Rollen-ID
+        required: true
+jobs:
+  sperren:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/kategorie-sperre.mjs "${{ inputs.kategorie }}" "${{ inputs.rolle }}"
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: "1578886163291185295"
