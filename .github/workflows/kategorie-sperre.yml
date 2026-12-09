@@ -8,6 +8,10 @@ on:
       rolle:
         description: Rollen-ID
         required: true
+      ausnahmen:
+        description: Kanal-IDs, die unberührt bleiben (mit Komma getrennt)
+        required: false
+        default: ""
 jobs:
   sperren:
     runs-on: ubuntu-latest
@@ -16,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/kategorie-sperre.mjs "${{ inputs.kategorie }}" "${{ inputs.rolle }}"
+      - run: node scripts/kategorie-sperre.mjs "${{ inputs.kategorie }}" "${{ inputs.rolle }}" "${{ inputs.ausnahmen }}"
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_GUILD_ID: "1578886163291185295"

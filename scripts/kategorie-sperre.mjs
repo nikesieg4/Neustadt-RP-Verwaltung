@@ -1,6 +1,7 @@
 // Setzt für eine Rolle in einer Kategorie und allen Kanälen darin alle Rechte auf "verweigert".
 // Aufruf: DISCORD_BOT_TOKEN=… DISCORD_GUILD_ID=… node scripts/kategorie-sperre.mjs <kategorieId> <rollenId>
-const [kategorie, rolle] = process.argv.slice(2);
+const [kategorie, rolle, ausnahmenRaw = ""] = process.argv.slice(2);
+const ausnahmen = new Set(ausnahmenRaw.split(/[ ,]+/).filter(Boolean));
 const { DISCORD_BOT_TOKEN: token, DISCORD_GUILD_ID: guild } = process.env;
 if (!kategorie || !rolle || !token || !guild) throw new Error("kategorieId, rollenId, DISCORD_BOT_TOKEN und DISCORD_GUILD_ID nötig");
 
@@ -24,7 +25,8 @@ async function api(method, path, body) {
 const channels = await api("GET", `/guilds/${guild}/channels`);
 const cat = channels.find((c) => c.id === kategorie);
 if (!cat) throw new Error(`Kategorie ${kategorie} nicht gefunden`);
-const ziele = [cat, ...channels.filter((c) => c.parent_id === kategorie)];
+const ziele = [cat, ...channels.filter((c) => c.parent_id === kategorie)].filter((c) => !ausnahmen.has(c.id));
+if (ausnahmen.size) console.log(`Ausgelassen: ${[...ausnahmen].join(", ")}`);
 let fehler = 0;
 for (const c of ziele) {
   try {
