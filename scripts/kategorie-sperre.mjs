@@ -15,7 +15,7 @@ async function api(method, path, body) {
       headers: { authorization: `Bot ${token}`, "content-type": "application/json", "x-audit-log-reason": "Kategorie-Sperre" },
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (r.status === 429) { await new Promise((s) => setTimeout(s, ((await r.json()).retry_after ?? 1) * 1000)); continue; }
+    if (r.status === 429) { const w = ((await r.json()).retry_after ?? 1) * 1000; await new Promise((s) => setTimeout(s, w)); continue; }
     if (!r.ok) throw new Error(`${method} ${path}: ${r.status} ${await r.text()}`);
     return r.status === 204 ? null : r.json();
   }
