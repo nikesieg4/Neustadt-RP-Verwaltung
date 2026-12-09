@@ -5,7 +5,7 @@ const { DISCORD_BOT_TOKEN: token, DISCORD_GUILD_ID: guild } = process.env;
 if (!kategorie || !rolle || !token || !guild) throw new Error("kategorieId, rollenId, DISCORD_BOT_TOKEN und DISCORD_GUILD_ID nötig");
 
 // Alle kanalbezogenen Rechte (ohne Administrator)
-const BITS = [0,4,6,8,9,10,11,12,13,14,15,16,17,18,20,21,22,23,24,25,28,29,31,32,33,34,35,36,37,38,39,40,41,42,44,45,46,49,50];
+const BITS = [0,4,6,8,9,10,11,12,13,14,15,16,17,18,20,21,22,23,24,25,28,29,31,32,33,34,35,36,37,38,39,40,41,42,44,45,46,49,50,51,52]; // 51 Nachrichten anpinnen, 52 Slowmode umgehen
 const DENY = BITS.reduce((a, b) => a | (1n << BigInt(b)), 0n).toString();
 
 async function api(method, path, body) {
