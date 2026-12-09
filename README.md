@@ -93,3 +93,7 @@ Wichtig: Die Rolle des Bots muss in den Server-Einstellungen **über** den Rolle
 - `migrations/` – D1-Datenbank (Tickets, Bewerbungen, Einstellungen, RP-Sessions)
 - `.github/workflows/deploy.yml` – Auto-Deploy: Migrationen → `wrangler deploy` → Secrets → Slash-Commands
 - Lokal testen: `npm install`, `.dev.vars` mit `DISCORD_BOT_TOKEN=…` anlegen, `npx wrangler d1 migrations apply DB --local`, `npm run dev`
+
+## Berechtigungen (Rolle oder höher)
+
+`content/berechtigungen.json` legt pro Befehl (`"rang warn"`, `"schicht quote"`, …) oder Knopf (`"button schichtreset"`) die Mindest-Rolle fest. Wer diese Rolle oder eine höher eingestufte hat, darf die Aktion nutzen; Admins dürfen immer. Ohne Eintrag gilt die eingebaute Regel (Team-Rolle bzw. Server verwalten).

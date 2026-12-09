@@ -1,6 +1,7 @@
 import type { Env } from "./env";
-import { InteractionType, json, reply, ResponseType, type Interaction } from "./discord";
+import { hasPerm, InteractionType, json, Perm, reply, ResponseType, type Interaction } from "./discord";
 import { verifyDiscordRequest } from "./verify";
+import { checkRolle } from "./berechtigungen";
 import { scheduledTeamliste } from "./handlers/teamliste";
 import { expireWarns, rangCommand } from "./handlers/rang";
 export { Gateway } from "./gateway";
@@ -52,6 +53,8 @@ export default {
     if (!i.guild_id) return reply("Dieser Bot funktioniert nur auf dem Neustadt-RP-Server.");
 
     try {
+      const abgelehnt = await checkRolle(env, i);
+      if (abgelehnt) return abgelehnt;
       return await route(env, ctx, i);
     } catch (err) {
       console.error(err);
@@ -73,6 +76,9 @@ export default {
 async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<Response> {
   if (i.type === InteractionType.APPLICATION_COMMAND) {
     const sub = i.data.options?.[0]?.name;
+    if ((i.data.name === "posten" || i.data.name === "einstellungen") && !hasPerm(i, Perm.MANAGE_GUILD)) {
+      return reply("⛔ Dafür fehlt dir die nötige Rolle.");
+    }
     switch (i.data.name) {
       case "posten":
         return handlePosten(env, ctx, i);

@@ -2,7 +2,6 @@
   {
     "name": "posten",
     "description": "Postet eine Info-Nachricht oder ein Panel (Regelwerk, Tickets, Bewerbung, RP-Start).",
-    "default_member_permissions": "32",
     "dm_permission": false,
     "options": [
       {
@@ -26,7 +25,6 @@
   {
     "name": "einstellungen",
     "description": "Bot-Einstellungen für Neustadt RP.",
-    "default_member_permissions": "32",
     "dm_permission": false,
     "options": [
       { "type": 1, "name": "anzeigen", "description": "Zeigt alle Einstellungen." },
@@ -110,7 +108,6 @@
   {
     "name": "rang",
     "description": "Upranks und Downranks im Team.",
-    "default_member_permissions": "268435456",
     "dm_permission": false,
     "options": [
       { "type": 1, "name": "uprank", "description": "Befördert jemanden und kündigt es an.", "options": [
@@ -155,7 +152,6 @@
   {
     "name": "rollevergeben",
     "description": "Gibt allen Mitgliedern mit einer Rolle eine weitere Rolle (oder entfernt sie).",
-    "default_member_permissions": "268435456",
     "dm_permission": false,
     "options": [
       { "type": 8, "name": "alle", "description": "Alle mit dieser Rolle (z. B. Bürger; @everyone = alle)", "required": true },

@@ -58,6 +58,8 @@ export interface Interaction {
   user?: DiscordUser;
   data?: any;
   message?: any;
+  /** Von checkRolle gesetzt, wenn die eingetragene Mindest-Rolle erfüllt ist. */
+  berechtigt?: boolean;
 }
 
 export function displayName(i: Interaction): string {
@@ -224,6 +226,7 @@ export async function sendDM(env: Env, user: string, data: Record<string, unknow
 }
 
 export function hasPerm(i: Interaction, perm: bigint): boolean {
+  if (i.berechtigt && perm !== Perm.ADMINISTRATOR) return true;
   const p = BigInt(i.member?.permissions ?? "0");
   return (p & Perm.ADMINISTRATOR) !== 0n || (p & perm) !== 0n;
 }

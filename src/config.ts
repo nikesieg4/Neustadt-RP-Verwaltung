@@ -52,6 +52,7 @@ export async function setConfig(env: Env, guildId: string, key: ConfigKey, value
 
 /** Team = hat die Team-Rolle oder "Server verwalten"/Admin. */
 export function isTeam(i: Interaction, cfg: Record<string, string>): boolean {
+  if (i.berechtigt) return true;
   if (hasPerm(i, Perm.MANAGE_GUILD)) return true;
   const role = cfg.team_rolle;
   return !!role && (i.member?.roles ?? []).includes(role);
