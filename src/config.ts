@@ -11,6 +11,7 @@ export const CONFIG_KEYS = {
   rp_ping_rolle: "Rolle, die beim RP-Start gepingt wird",
   server_code: "Server-Code für die RP-Start-Nachricht",
   uprank_kanal: "Kanal für Uprank-/Downrank-Ankündigungen (sonst der aktuelle Kanal)",
+  spielerlog_kanal: "Kanal für Kick-/Bann-Logs der Ingame-Moderation (sonst Log-Kanal)",
   schicht_rolle: "Rolle, die Schichten erfassen darf (leer = alle)",
   schicht_leaderboard: "Kanal des Schicht-Leaderboards (/schicht leaderboard)",
   schicht_quote: "Schicht-Quote in Minuten pro Woche (/schicht quote)",

@@ -5,6 +5,7 @@ import { markdownToMessages } from "../markdown";
 import { rpPanelMessage } from "./rp";
 import { schichtPanelMessage } from "./schicht";
 import { buildTeamliste } from "./teamliste";
+import { spielerlogPanelMessage } from "./spielerlog";
 
 /** Panel-Text aus Markdown: erste "# "-Zeile = Titel, Rest = Beschreibung. */
 function panelEmbed(md: string, fallbackTitle: string, color: number) {
@@ -80,6 +81,7 @@ export function buildPost(key: string): Record<string, unknown>[] {
   }
   if (key === "rp-panel") return [rpPanelMessage()];
   if (key === "schicht-panel") return [schichtPanelMessage()];
+  if (key === "spielerlog-panel") return [spielerlogPanelMessage()];
   throw new Error(`Unbekannte Auswahl: ${key}`);
 }
 

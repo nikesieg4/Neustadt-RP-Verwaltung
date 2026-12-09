@@ -16,6 +16,7 @@
           { "name": "Bewerbungs-Panel", "value": "bewerbung-panel" },
           { "name": "RP-Start-Panel (Verwaltung)", "value": "rp-panel" },
           { "name": "Schicht-Panel", "value": "schicht-panel" },
+          { "name": "Ingame-Moderation (Kick/Bann)", "value": "spielerlog-panel" },
           { "name": "Teamliste", "value": "teamliste" }
         ]
       },
@@ -37,6 +38,7 @@
       { "type": 1, "name": "bewerbungs-kanal", "description": "Kanal, in dem Bewerbungen geprüft werden.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0] } ] },
       { "type": 1, "name": "rp-kanal", "description": "Kanal für die RP-Start-Ankündigung.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0, 5] } ] },
       { "type": 1, "name": "rp-ping-rolle", "description": "Rolle, die beim RP-Start gepingt wird.", "options": [ { "type": 8, "name": "rolle", "description": "Rolle", "required": true } ] },
+      { "type": 1, "name": "spielerlog-kanal", "description": "Kanal für Kick-/Bann-Logs der Ingame-Moderation.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0, 5] } ] },
       { "type": 1, "name": "uprank-kanal", "description": "Kanal für Uprank-/Downrank-Ankündigungen.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0, 5] } ] },
       { "type": 1, "name": "schicht-rolle", "description": "Nur diese Rolle darf Schichten erfassen (sonst alle).", "options": [ { "type": 8, "name": "rolle", "description": "Rolle", "required": true } ] },
       { "type": 1, "name": "server-code", "description": "Server-Code für die RP-Start-Nachricht.", "options": [ { "type": 3, "name": "code", "description": "z. B. 1bar2f7f", "required": true, "max_length": 50 } ] },
