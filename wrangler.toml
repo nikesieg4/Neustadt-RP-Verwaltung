@@ -10,7 +10,7 @@ fallthrough = true
 
 # Alle 10 Minuten: Schicht-Leaderboard auffrischen, montags Wochenabschluss
 [triggers]
-crons = ["*/10 * * * *"]
+crons = ["* * * * *"]
 
 [vars]
 # Diese Werte sind nicht geheim. Der Bot-Token kommt NUR als Secret (GitHub -> Cloudflare).

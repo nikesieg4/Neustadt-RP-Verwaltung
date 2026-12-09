@@ -1,6 +1,6 @@
 import type { Env } from "../env";
 import { deferred, discord, DiscordError, displayName, hasPerm, Perm, reply, userId, type Interaction } from "../discord";
-import { jobEmbed, type RoleJob } from "../rolejob";
+import { jobEmbed, runRoleBatch, type RoleJob } from "../rolejob";
 
 const MANAGE_ROLES = 1n << 28n;
 
@@ -55,19 +55,19 @@ export async function rolleVergeben(env: Env, ctx: ExecutionContext, i: Interact
       guildId, filterRole, targetRole, action, channelId: i.channel_id!, messageId: "", by: displayName(i),
       userIds: todo.map((m) => m.user.id), idx: 0, ok: 0, skipped: withFilter.length - todo.length, failed: 0, startedAt: Date.now(),
     };
+    const running = await env.DB.prepare("SELECT id FROM role_jobs WHERE guild_id = ? AND done = 0 LIMIT 1").bind(guildId).first();
+    if (running) return "❌ Es läuft bereits eine Rollenvergabe. Bitte warte, bis sie fertig ist.";
     const msg = await discord<{ id: string }>(env, "POST", `/channels/${i.channel_id}/messages`, {
       embeds: [jobEmbed(job, false)], allowed_mentions: { parse: [] },
     });
     job.messageId = msg.id;
-    const res = await env.ROLEJOBS.get(env.ROLEJOBS.idFromName(guildId)).fetch("https://jobs/start", {
-      method: "POST", body: JSON.stringify(job),
-    });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { fehler?: string };
-      await discord(env, "DELETE", `/channels/${i.channel_id}/messages/${msg.id}`).catch(() => {});
-      return `❌ ${body.fehler ?? "Konnte nicht gestartet werden."}`;
-    }
-    const mins = Math.max(1, Math.ceil((todo.length / 35) * 4 / 60));
+    // Erstes Paket sofort, den Rest erledigt der Cron jede Minute.
+    const done = await runRoleBatch(env, job, 25);
+    await env.DB.prepare("INSERT INTO role_jobs (guild_id, job, done, updated_at) VALUES (?, ?, ?, ?)")
+      .bind(guildId, JSON.stringify(job), done ? 1 : 0, Date.now())
+      .run();
+    if (done) return `✅ Fertig: ${job.ok} Mitglieder${job.action === "geben" ? " haben" : " wurde"} <@&${targetRole}> ${job.action === "geben" ? "bekommen" : "entfernt"}${job.failed ? ` (${job.failed} Fehler)` : ""}.`;
+    const mins = Math.max(1, Math.ceil((todo.length - 25) / 40));
     return `✅ Gestartet: ${todo.length} Mitglieder bekommen <@&${targetRole}> ${action === "geben" ? "" : "entfernt "}(ca. ${mins} Min). Den Fortschritt siehst du in der Nachricht im Kanal.`;
   });
 }

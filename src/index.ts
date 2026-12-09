@@ -6,6 +6,7 @@ import { scheduledTeamliste } from "./handlers/teamliste";
 import { expireWarns, rangCommand } from "./handlers/rang";
 export { Gateway } from "./gateway";
 export { RoleJobs } from "./rolejob";
+import { processRoleJobs } from "./rolejob";
 import { rolleVergeben } from "./handlers/massenrollen";
 import { schichtResetAsk, schichtResetConfirm } from "./handlers/schichtreset";
 import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./handlers/schicht";
@@ -64,13 +65,17 @@ export default {
   },
 
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    // Läuft jede Minute: Massen-Rollenvergabe weiterführen, alles andere nur alle 10 Minuten.
+    ctx.waitUntil(processRoleJobs(env));
+    const minute = new Date(_event.scheduledTime).getUTCMinutes();
+    if (minute % 10 !== 0) return;
     // Online-Status: Gateway-Verbindung sicherstellen
     ctx.waitUntil(env.GATEWAY.get(env.GATEWAY.idFromName("main")).fetch("https://gateway/ensure").catch(() => {}));
     ctx.waitUntil(scheduledLeaderboards(env));
     // Abgelaufene Warns stündlich prüfen
-    if (new Date(_event.scheduledTime).getUTCMinutes() < 10) ctx.waitUntil(expireWarns(env));
+    if (minute === 0) ctx.waitUntil(expireWarns(env));
     // Teamliste alle 30 Minuten auffrischen
-    if (new Date(_event.scheduledTime).getUTCMinutes() % 30 === 0) ctx.waitUntil(scheduledTeamliste(env));
+    if (minute % 30 === 0) ctx.waitUntil(scheduledTeamliste(env));
   },
 } satisfies ExportedHandler<Env>;
 
