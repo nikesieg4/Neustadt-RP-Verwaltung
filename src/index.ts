@@ -4,8 +4,6 @@ import { verifyDiscordRequest } from "./verify";
 import { checkRolle } from "./berechtigungen";
 import { scheduledTeamliste } from "./handlers/teamliste";
 import { expireWarns, rangCommand } from "./handlers/rang";
-export { Gateway } from "./gateway";
-export { RoleJobs } from "./rolejob";
 import { processRoleJobs } from "./rolejob";
 import { rolleVergeben } from "./handlers/massenrollen";
 import { schichtResetAsk, schichtResetConfirm } from "./handlers/schichtreset";
@@ -26,11 +24,7 @@ export default {
     if (url.pathname.startsWith("/api/")) return handleApi(req, env, url);
 
     if (req.method === "GET" && url.pathname === "/status") {
-      try {
-        return await env.GATEWAY.get(env.GATEWAY.idFromName("main")).fetch("https://gateway/status");
-      } catch (err) {
-        return Response.json({ fehler: String(err instanceof Error ? err.stack ?? err.message : err) }, { status: 500 });
-      }
+      return Response.json({ ok: true, hinweis: "Online-Status (Gateway) ist abgeschaltet; Befehle laufen über HTTP." });
     }
 
     if (req.method === "GET" && url.pathname === "/") {
@@ -69,8 +63,6 @@ export default {
     ctx.waitUntil(processRoleJobs(env));
     const minute = new Date(_event.scheduledTime).getUTCMinutes();
     if (minute % 10 !== 0) return;
-    // Online-Status: Gateway-Verbindung sicherstellen
-    ctx.waitUntil(env.GATEWAY.get(env.GATEWAY.idFromName("main")).fetch("https://gateway/ensure").catch(() => {}));
     ctx.waitUntil(scheduledLeaderboards(env));
     // Abgelaufene Warns stündlich prüfen
     if (minute === 0) ctx.waitUntil(expireWarns(env));

@@ -1,6 +1,7 @@
 import discordRegelwerk from "../content/discord-regelwerk.md";
 import ingameRegelwerk from "../content/ingame-regelwerk.md";
 import strafkatalog from "../content/strafkatalog.md";
+import teamRegelwerk from "../content/team-regelwerk.md";
 import serverinfo from "../content/serverinfo.md";
 import ticketPanel from "../content/ticket-panel.md";
 import entbannungPanel from "../content/entbannung-panel.md";
@@ -11,6 +12,7 @@ export const INFO_TEXTS: Record<string, { title: string; text: string }> = {
   "discord-regelwerk": { title: "Discord-Regelwerk", text: discordRegelwerk },
   "ingame-regelwerk": { title: "Ingame-Regelwerk", text: ingameRegelwerk },
   strafkatalog: { title: "Strafkatalog", text: strafkatalog },
+  "team-regelwerk": { title: "Team-Regelwerk", text: teamRegelwerk },
   serverinfo: { title: "Server-Infos", text: serverinfo },
 };
 
