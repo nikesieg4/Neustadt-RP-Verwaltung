@@ -39,6 +39,8 @@ export interface TicketArt {
   /** true = nicht im normalen Ticket-Panel, sondern eigenes Panel */
   eigenes_panel?: boolean;
   /** eigene Formularfelder statt Betreff/Beschreibung */
+  /** Nur diese Rollen sehen/bearbeiten Tickets dieser Art (sonst Team-Rolle) */
+  rollen?: string[];
   felder?: { id: string; label: string; typ: "kurz" | "lang"; max?: number; optional?: boolean }[];
 }
 

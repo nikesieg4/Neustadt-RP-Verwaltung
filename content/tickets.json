@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Ticket-Arten für das Ticket-Panel (Auswahlmenü, max. 25). id nicht ändern, wenn schon Tickets existieren. Die Discord-Kategorie pro Art stellst du mit /einstellungen ticket-kategorie ein. Der Panel-Text steht in content/ticket-panel.md. \"eigenes_panel\": true = erscheint nicht im Ticket-Panel, sondern hat ein eigenes (z. B. Entbannung). \"felder\" = eigene Formularfelder statt Betreff/Beschreibung (max. 5, Label max. 45 Zeichen).",
+  "_hinweis": "Ticket-Arten für das Ticket-Panel (Auswahlmenü, max. 25). id nicht ändern, wenn schon Tickets existieren. Die Discord-Kategorie pro Art stellst du mit /einstellungen ticket-kategorie ein. Der Panel-Text steht in content/ticket-panel.md. \"eigenes_panel\": true = erscheint nicht im Ticket-Panel, sondern hat ein eigenes (z. B. Entbannung). \"felder\" = eigene Formularfelder statt Betreff/Beschreibung (max. 5, Label max. 45 Zeichen). \"rollen\" = nur diese Rollen (Ebenen) sehen und bearbeiten Tickets dieser Art; ohne \"rollen\" ist es das ganze Team (Team-Rolle). Admins dürfen immer.",
   "arten": [
     {
       "id": "support",
@@ -11,25 +11,29 @@
       "id": "bewerbung",
       "name": "Bewerbungs-Anliegen",
       "emoji": "💼",
-      "beschreibung": "Fragen zu deiner Bewerbung."
+      "beschreibung": "Fragen zu deiner Bewerbung.",
+      "rollen": ["1579205378543984690", "1578902166238666752", "1578903068605415534", "1578902163550240939"]
     },
     {
       "id": "immobilien",
       "name": "Immobilien-Anliegen",
       "emoji": "🏡",
-      "beschreibung": "Fragen zu Häusern, Grundstücken und Immobilien."
+      "beschreibung": "Fragen zu Häusern, Grundstücken und Immobilien.",
+      "rollen": ["1578902163550240939"]
     },
     {
       "id": "build",
       "name": "Build Ticket",
       "emoji": "🛠️",
-      "beschreibung": "Bauprojekte, Maps und Build-Anfragen."
+      "beschreibung": "Bauprojekte, Maps und Build-Anfragen.",
+      "rollen": ["1578902163550240939"]
     },
     {
       "id": "fraktion",
       "name": "Fraktions-Anliegen",
       "emoji": "🔫",
-      "beschreibung": "Anliegen zu Polizei, Feuerwehr, Rettungsdienst usw."
+      "beschreibung": "Anliegen zu Polizei, Feuerwehr, Rettungsdienst usw.",
+      "rollen": ["1578917857469669417", "1578902163550240939"]
     },
     {
       "id": "entbannung",
@@ -69,31 +73,36 @@
           "max": 1000,
           "optional": true
         }
-      ]
+      ],
+      "rollen": ["1579205378543984690", "1578902166238666752", "1578903068605415534", "1578902163550240939"]
     },
     {
       "id": "highteam",
       "name": "HighTeam-Anliegen",
       "emoji": "🛡️",
-      "beschreibung": "Anliegen an das HighTeam."
+      "beschreibung": "Anliegen an das HighTeam.",
+      "rollen": ["1578919981863665815", "1578919983100989450", "1578919983897903104", "1578919984917381130", "1578902163550240939"]
     },
     {
       "id": "teambeschwerde",
       "name": "Teambeschwerde",
       "emoji": "📮",
-      "beschreibung": "Beschwerde über ein Teammitglied."
+      "beschreibung": "Beschwerde über ein Teammitglied.",
+      "rollen": ["1579205378543984690", "1578902166238666752", "1578903068605415534", "1578902163550240939"]
     },
     {
       "id": "partner",
       "name": "Partnerschafts-Anliegen",
       "emoji": "🤝",
-      "beschreibung": "Partnerschaftsanfragen mit anderen Servern."
+      "beschreibung": "Partnerschaftsanfragen mit anderen Servern.",
+      "rollen": ["1578902163550240939"]
     },
     {
       "id": "leitung",
       "name": "Leitungsebene-Anliegen",
       "emoji": "👑",
-      "beschreibung": "Anliegen an die Serverleitung."
+      "beschreibung": "Anliegen an die Serverleitung.",
+      "rollen": ["1578903068605415534", "1578902163550240939"]
     }
   ]
 }

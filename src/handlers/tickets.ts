@@ -31,6 +31,20 @@ const slug = (s: string) =>
 
 const channelName = (art: string, id: number, user: string) => `${slug(art).slice(0, 15)}-${pad(id)}-${slug(user)}`;
 
+/** Darf diese Person Tickets der Art bearbeiten? Feste Rollen je Art, sonst das ganze Team. Admins immer. */
+function isTicketStaff(i: Interaction, cfg: Record<string, string>, art: string): boolean {
+  if (hasPerm(i, Perm.ADMINISTRATOR)) return true;
+  const rollen = findTicketArt(art)?.rollen;
+  if (rollen?.length) return (i.member?.roles ?? []).some((r) => rollen.includes(r));
+  return isTeam(i, cfg);
+}
+
+function staffRoles(cfg: Record<string, string>, art: string): string[] {
+  const rollen = findTicketArt(art)?.rollen;
+  if (rollen?.length) return rollen;
+  return cfg.team_rolle ? [cfg.team_rolle] : [];
+}
+
 async function ticketByChannel(env: Env, channelId?: string) {
   if (!channelId) return null;
   return env.DB.prepare("SELECT * FROM tickets WHERE channel_id = ? AND status != 'geloescht'").bind(channelId).first<Ticket>();
@@ -92,7 +106,8 @@ export function submitTicketModal(env: Env, ctx: ExecutionContext, i: Interactio
       { id: uid, type: 1, allow: USER_ALLOW.toString() },
       { id: env.DISCORD_APPLICATION_ID, type: 1, allow: TEAM_ALLOW.toString() },
     ];
-    if (cfg.team_rolle) overwrites.push({ id: cfg.team_rolle, type: 0, allow: TEAM_ALLOW.toString() });
+    const staff = staffRoles(cfg, art);
+    for (const r of staff) overwrites.push({ id: r, type: 0, allow: TEAM_ALLOW.toString() });
 
     let channel: { id: string };
     try {
@@ -110,8 +125,8 @@ export function submitTicketModal(env: Env, ctx: ExecutionContext, i: Interactio
     await env.DB.prepare("UPDATE tickets SET channel_id = ? WHERE id = ?").bind(channel.id, id).run();
 
     await discord(env, "POST", `/channels/${channel.id}/messages`, {
-      content: `<@${uid}>${cfg.team_rolle ? ` <@&${cfg.team_rolle}>` : ""}`,
-      allowed_mentions: { users: [uid], roles: cfg.team_rolle ? [cfg.team_rolle] : [] },
+      content: `<@${uid}>${staff.map((r) => ` <@&${r}>`).join("")}`,
+      allowed_mentions: { users: [uid], roles: staff },
       embeds: [
         {
           title: `${t?.emoji ?? "🎫"} Ticket #${pad(id)}: ${t?.name ?? art}`,
@@ -141,7 +156,7 @@ export async function claimTicket(env: Env, i: Interaction): Promise<Response> {
   const ticket = await ticketByChannel(env, i.channel_id);
   if (!ticket) return reply("❌ Das ist kein Ticket-Kanal.");
   const cfg = await getConfig(env, i.guild_id!);
-  if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Tickets übernehmen.");
+  if (!isTicketStaff(i, cfg, ticket.category)) return reply("⛔ Für diese Ticket-Art bist du nicht zuständig.");
   if (ticket.claimed_by === userId(i)) return reply("ℹ️ Du hast dieses Ticket bereits übernommen.");
   // Nur übernehmen, wenn noch niemand es hat (atomar, falls zwei gleichzeitig klicken)
   const res = await env.DB.prepare("UPDATE tickets SET claimed_by = ? WHERE id = ? AND claimed_by IS NULL")
@@ -182,7 +197,7 @@ export async function closeTicket(env: Env, ctx: ExecutionContext, i: Interactio
   if (!ticket) return reply("❌ Das ist kein Ticket-Kanal.");
   if (ticket.status !== "offen") return reply("ℹ️ Dieses Ticket ist schon geschlossen.");
   const cfg = await getConfig(env, i.guild_id!);
-  const team = isTeam(i, cfg);
+  const team = isTicketStaff(i, cfg, ticket.category);
   if (!team && ticket.user_id !== userId(i)) return reply("⛔ Nur der Ersteller oder das Team kann das Ticket schließen.");
 
   return deferred(env, ctx, i, async () => {
@@ -220,7 +235,7 @@ export async function reopenTicket(env: Env, ctx: ExecutionContext, i: Interacti
   const ticket = await ticketByChannel(env, i.channel_id);
   if (!ticket) return reply("❌ Das ist kein Ticket-Kanal.");
   const cfg = await getConfig(env, i.guild_id!);
-  if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Tickets wieder öffnen.");
+  if (!isTicketStaff(i, cfg, ticket.category)) return reply("⛔ Für diese Ticket-Art bist du nicht zuständig.");
   if (ticket.status === "offen") return reply("ℹ️ Das Ticket ist schon offen.");
   return deferred(env, ctx, i, async () => {
     await discord(env, "PUT", `/channels/${ticket.channel_id}/permissions/${ticket.user_id}`, { type: 1, allow: USER_ALLOW.toString() });
@@ -237,7 +252,7 @@ export async function deleteTicket(env: Env, ctx: ExecutionContext, i: Interacti
   const ticket = await ticketByChannel(env, i.channel_id);
   if (!ticket) return reply("❌ Das ist kein Ticket-Kanal.");
   const cfg = await getConfig(env, i.guild_id!);
-  if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Tickets löschen.");
+  if (!isTicketStaff(i, cfg, ticket.category)) return reply("⛔ Für diese Ticket-Art bist du nicht zuständig.");
 
   ctx.waitUntil(
     (async () => {
@@ -301,7 +316,7 @@ export async function ticketCommand(env: Env, ctx: ExecutionContext, i: Interact
   const ticket = await ticketByChannel(env, i.channel_id);
   if (!ticket) return reply("❌ Bitte im Ticket-Kanal benutzen.");
   const cfg = await getConfig(env, i.guild_id!);
-  if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Personen hinzufügen oder entfernen.");
+  if (!isTicketStaff(i, cfg, ticket.category)) return reply("⛔ Für diese Ticket-Art bist du nicht zuständig.");
   const target: string = sub.options[0].value;
   if (sub.name === "hinzufuegen") {
     await discord(env, "PUT", `/channels/${ticket.channel_id}/permissions/${target}`, { type: 1, allow: USER_ALLOW.toString() });

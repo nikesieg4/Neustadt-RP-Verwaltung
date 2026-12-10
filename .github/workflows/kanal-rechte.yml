@@ -1,0 +1,17 @@
+name: Ticket-Kanal Rechte
+on:
+  workflow_dispatch:
+    inputs:
+      kanal: { description: Kanal-ID, required: true }
+      entfernen: { description: Rollen-IDs entfernen (Komma), required: false, default: "" }
+      erlauben: { description: Rollen-IDs erlauben (Komma), required: false, default: "" }
+jobs:
+  rechte:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/kanal-rechte.mjs "${{ inputs.kanal }}" "${{ inputs.entfernen }}" "${{ inputs.erlauben }}"
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
