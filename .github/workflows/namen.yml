@@ -1,0 +1,19 @@
+name: Namen anzeigen
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: IDs (mit Komma getrennt)
+        required: true
+jobs:
+  namen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/namen.mjs "${{ inputs.ids }}"
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: "1578886163291185295"
