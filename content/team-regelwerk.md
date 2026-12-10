@@ -22,9 +22,10 @@ Dieses Regelwerk gilt für alle Mitglieder des **Neustadt-RP-Serverteams**, zus�
 
 ## §4 Support & Moderation
 **4.1 Tickets:** Tickets werden zeitnah, freundlich und sachlich bearbeitet. Wer ein Ticket übernimmt, bringt es zu Ende.
-**4.2 Strafen:** Strafen richten sich nach dem Strafkatalog und werden im Moderations-Panel eingetragen (Warn, Kick, Bann).
-**4.3 Beweise:** Strafen nur mit nachvollziehbarem Grund, wenn möglich mit Beweisen.
-**4.4 Keine Willkür:** Kein Kick, Bann oder Warn aus persönlichen Gründen.
+**4.2 Übernommene Tickets:** Ein übernommenes Ticket bearbeitet nur, wer es übernommen hat. Andere übernehmen es erst, wenn es über **Freigeben** freigegeben wurde.
+**4.3 Strafen:** Strafen richten sich nach dem Strafkatalog und werden im Moderations-Panel eingetragen (Warn, Kick, Bann).
+**4.4 Beweise:** Strafen nur mit nachvollziehbarem Grund, wenn möglich mit Beweisen.
+**4.5 Keine Willkür:** Kein Kick, Bann oder Warn aus persönlichen Gründen.
 
 ## §5 Konsequenzen
 **5.1 Teamwarns:** Verstöße führen zu Teamwarns. Warns laufen nach 30 Tagen ohne neuen Verstoß ab.

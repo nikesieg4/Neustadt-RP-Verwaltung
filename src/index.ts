@@ -13,7 +13,7 @@ import { handleSpielerlog } from "./handlers/spielerlog";
 import { handlePosten } from "./handlers/posten";
 import { handleEinstellungen } from "./handlers/einstellungen";
 import { handleRp } from "./handlers/rp";
-import { claimTicket, closeTicket, deleteTicket, openTicketButton, reopenTicket, submitTicketModal, ticketCommand } from "./handlers/tickets";
+import { claimTicket, releaseTicket, closeTicket, deleteTicket, openTicketButton, reopenTicket, submitTicketModal, ticketCommand } from "./handlers/tickets";
 import { BEREICHE } from "./content";
 import { acceptButton, rejectButton, rejectModal, showApplicationForm, statusCommand, submitApplicationModal } from "./handlers/bewerbung";
 
@@ -109,6 +109,7 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
       if (action === "select") return openTicketButton(env, i, i.data.values?.[0]);
       if (action === "modal" && isModal) return submitTicketModal(env, ctx, i, arg);
       if (action === "claim") return claimTicket(env, i);
+      if (action === "release") return releaseTicket(env, i);
       if (action === "close") return closeTicket(env, ctx, i);
       if (action === "reopen") return reopenTicket(env, ctx, i);
       if (action === "delete") return deleteTicket(env, ctx, i);

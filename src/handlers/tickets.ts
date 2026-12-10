@@ -1,6 +1,6 @@
 import type { Env } from "../env";
 import {
-  button, ButtonStyle, Colors, deferred, discord, displayName, json, modal, modalValues, Perm, reply, ResponseType, row,
+  hasPerm, button, ButtonStyle, Colors, deferred, discord, displayName, json, modal, modalValues, Perm, reply, ResponseType, row,
   userId, type Interaction,
 } from "../discord";
 import { getConfig, isTeam } from "../config";
@@ -142,8 +142,39 @@ export async function claimTicket(env: Env, i: Interaction): Promise<Response> {
   if (!ticket) return reply("❌ Das ist kein Ticket-Kanal.");
   const cfg = await getConfig(env, i.guild_id!);
   if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Tickets übernehmen.");
-  await env.DB.prepare("UPDATE tickets SET claimed_by = ? WHERE id = ?").bind(userId(i), ticket.id).run();
-  return reply({ content: `📌 <@${userId(i)}> kümmert sich jetzt um dieses Ticket.` }, false);
+  if (ticket.claimed_by === userId(i)) return reply("ℹ️ Du hast dieses Ticket bereits übernommen.");
+  // Nur übernehmen, wenn noch niemand es hat (atomar, falls zwei gleichzeitig klicken)
+  const res = await env.DB.prepare("UPDATE tickets SET claimed_by = ? WHERE id = ? AND claimed_by IS NULL")
+    .bind(userId(i), ticket.id)
+    .run();
+  if (!res.meta.changes) {
+    const now = await env.DB.prepare("SELECT claimed_by FROM tickets WHERE id = ?").bind(ticket.id).first<string>("claimed_by");
+    return reply(`⛔ Dieses Ticket wurde bereits von <@${now ?? ticket.claimed_by}> übernommen. Es kann erst wieder übernommen werden, wenn es freigegeben wird.`);
+  }
+  return reply(
+    {
+      content: `📌 <@${userId(i)}> kümmert sich jetzt um dieses Ticket.`,
+      components: [row(button("ticket:release", "Freigeben", ButtonStyle.SECONDARY, "🔄"))],
+    },
+    false,
+  );
+}
+
+export async function releaseTicket(env: Env, i: Interaction): Promise<Response> {
+  const ticket = await ticketByChannel(env, i.channel_id);
+  if (!ticket) return reply("❌ Das ist kein Ticket-Kanal.");
+  if (!ticket.claimed_by) return reply("ℹ️ Dieses Ticket hat gerade niemand übernommen.");
+  if (ticket.claimed_by !== userId(i) && !hasPerm(i, Perm.ADMINISTRATOR)) {
+    return reply(`⛔ Nur <@${ticket.claimed_by}> kann dieses Ticket freigeben.`);
+  }
+  await env.DB.prepare("UPDATE tickets SET claimed_by = NULL WHERE id = ?").bind(ticket.id).run();
+  return reply(
+    {
+      content: `🔄 Ticket wurde von <@${userId(i)}> freigegeben${ticket.claimed_by !== userId(i) ? ` (vorher <@${ticket.claimed_by}>)` : ""}. Ein anderes Teammitglied kann es jetzt übernehmen.`,
+      components: [row(button("ticket:claim", "Übernehmen", ButtonStyle.PRIMARY, "📌"))],
+    },
+    false,
+  );
 }
 
 export async function closeTicket(env: Env, ctx: ExecutionContext, i: Interaction): Promise<Response> {
@@ -266,6 +297,7 @@ async function buildTranscript(env: Env, ticket: Ticket): Promise<string> {
 export async function ticketCommand(env: Env, ctx: ExecutionContext, i: Interaction): Promise<Response> {
   const sub = i.data.options?.[0];
   if (sub?.name === "schliessen") return closeTicket(env, ctx, i);
+  if (sub?.name === "freigeben") return releaseTicket(env, i);
   const ticket = await ticketByChannel(env, i.channel_id);
   if (!ticket) return reply("❌ Bitte im Ticket-Kanal benutzen.");
   const cfg = await getConfig(env, i.guild_id!);
