@@ -3,10 +3,10 @@ on:
   workflow_dispatch:
     inputs:
       kategorie:
-        description: Kategorie-ID
+        description: Kategorie-IDs (mit Komma getrennt)
         required: true
       rolle:
-        description: Rollen-ID
+        description: Rollen-IDs (mit Komma getrennt)
         required: true
       ausnahmen:
         description: Kanal-IDs, die unberührt bleiben (mit Komma getrennt)

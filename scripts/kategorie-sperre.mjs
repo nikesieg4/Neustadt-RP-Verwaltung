@@ -1,9 +1,11 @@
 // Setzt für eine Rolle in einer Kategorie und allen Kanälen darin alle Rechte auf "verweigert".
 // Aufruf: DISCORD_BOT_TOKEN=… DISCORD_GUILD_ID=… node scripts/kategorie-sperre.mjs <kategorieId> <rollenId>
-const [kategorie, rolle, ausnahmenRaw = ""] = process.argv.slice(2);
+const [kategorienRaw, rollenRaw, ausnahmenRaw = ""] = process.argv.slice(2);
+const kategorien = kategorienRaw.split(/[ ,]+/).filter(Boolean);
+const rollen = (rollenRaw ?? "").split(/[ ,]+/).filter(Boolean);
 const ausnahmen = new Set(ausnahmenRaw.split(/[ ,]+/).filter(Boolean));
 const { DISCORD_BOT_TOKEN: token, DISCORD_GUILD_ID: guild } = process.env;
-if (!kategorie || !rolle || !token || !guild) throw new Error("kategorieId, rollenId, DISCORD_BOT_TOKEN und DISCORD_GUILD_ID nötig");
+if (!kategorien.length || !rollen.length || !token || !guild) throw new Error("kategorieId, rollenId, DISCORD_BOT_TOKEN und DISCORD_GUILD_ID nötig");
 
 // Alle kanalbezogenen Rechte (ohne Administrator)
 const BITS = [0,4,6,8,9,10,11,12,13,14,15,16,17,18,20,21,22,23,24,25,28,29,31,32,33,34,35,36,37,38,39,40,41,42,44,45,46,49,50,51,52]; // 51 Nachrichten anpinnen, 52 Slowmode umgehen
@@ -23,19 +25,25 @@ async function api(method, path, body) {
 }
 
 const channels = await api("GET", `/guilds/${guild}/channels`);
-const cat = channels.find((c) => c.id === kategorie);
-if (!cat) throw new Error(`Kategorie ${kategorie} nicht gefunden`);
-const ziele = [cat, ...channels.filter((c) => c.parent_id === kategorie)].filter((c) => !ausnahmen.has(c.id));
-if (ausnahmen.size) console.log(`Ausgelassen: ${[...ausnahmen].join(", ")}`);
-let fehler = 0;
-for (const c of ziele) {
-  try {
-    await api("PUT", `/channels/${c.id}/permissions/${rolle}`, { type: 0, allow: "0", deny: DENY });
+let fehler = 0, gesamt = 0;
+for (const kategorie of kategorien) {
+  const cat = channels.find((c) => c.id === kategorie);
+  if (!cat) { console.log(`❌ Kategorie ${kategorie} nicht gefunden`); fehler++; continue; }
+  const ziele = [cat, ...channels.filter((c) => c.parent_id === kategorie)].filter((c) => !ausnahmen.has(c.id));
+  console.log(`== ${cat.name} (${ziele.length} inkl. Kategorie)`);
+  for (const c of ziele) {
+    for (const rolle of rollen) {
+      gesamt++;
+      try {
+        await api("PUT", `/channels/${c.id}/permissions/${rolle}`, { type: 0, allow: "0", deny: DENY });
+      } catch (e) {
+        fehler++;
+        console.log(`❌ ${c.name} / ${rolle}: ${e.message}`);
+      }
+    }
     console.log(`✅ ${c.name}`);
-  } catch (e) {
-    fehler++;
-    console.log(`❌ ${c.name}: ${e.message}`);
   }
 }
-console.log(`Fertig: ${ziele.length - fehler}/${ziele.length} Kanäle gesperrt.`);
+if (ausnahmen.size) console.log(`Ausgelassen: ${[...ausnahmen].join(", ")}`);
+console.log(`Fertig: ${gesamt - fehler}/${gesamt} Sperren gesetzt.`);
 if (fehler) process.exit(1);
