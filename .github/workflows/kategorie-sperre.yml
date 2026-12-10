@@ -12,6 +12,10 @@ on:
         description: Kanal-IDs, die unberührt bleiben (mit Komma getrennt)
         required: false
         default: ""
+      erlauben:
+        description: Erlaubte Rechte als Bit-Nummern (z. B. 10,16,6,11 = Ansehen, Verlauf, Reaktionen, Senden)
+        required: false
+        default: ""
 jobs:
   sperren:
     runs-on: ubuntu-latest
@@ -20,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/kategorie-sperre.mjs "${{ inputs.kategorie }}" "${{ inputs.rolle }}" "${{ inputs.ausnahmen }}"
+      - run: node scripts/kategorie-sperre.mjs "${{ inputs.kategorie }}" "${{ inputs.rolle }}" "${{ inputs.ausnahmen }}" "${{ inputs.erlauben }}"
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_GUILD_ID: "1578886163291185295"

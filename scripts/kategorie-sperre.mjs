@@ -1,6 +1,6 @@
 // Setzt für eine Rolle in einer Kategorie und allen Kanälen darin alle Rechte auf "verweigert".
 // Aufruf: DISCORD_BOT_TOKEN=… DISCORD_GUILD_ID=… node scripts/kategorie-sperre.mjs <kategorieId> <rollenId>
-const [kategorienRaw, rollenRaw, ausnahmenRaw = ""] = process.argv.slice(2);
+const [kategorienRaw, rollenRaw, ausnahmenRaw = "", erlaubenRaw = ""] = process.argv.slice(2);
 const kategorien = kategorienRaw.split(/[ ,]+/).filter(Boolean);
 const rollen = (rollenRaw ?? "").split(/[ ,]+/).filter(Boolean);
 const ausnahmen = new Set(ausnahmenRaw.split(/[ ,]+/).filter(Boolean));
@@ -9,7 +9,10 @@ if (!kategorien.length || !rollen.length || !token || !guild) throw new Error("k
 
 // Alle kanalbezogenen Rechte (ohne Administrator)
 const BITS = [0,4,6,8,9,10,11,12,13,14,15,16,17,18,20,21,22,23,24,25,28,29,31,32,33,34,35,36,37,38,39,40,41,42,44,45,46,49,50,51,52]; // 51 Nachrichten anpinnen, 52 Slowmode umgehen
-const DENY = BITS.reduce((a, b) => a | (1n << BigInt(b)), 0n).toString();
+// Optional erlaubte Rechte (Bit-Nummern, z. B. "10,16,6,11"); alles andere bleibt verweigert.
+const ERLAUBT = erlaubenRaw.split(/[ ,]+/).filter(Boolean).reduce((a, b) => a | (1n << BigInt(b)), 0n);
+const DENY = (BITS.reduce((a, b) => a | (1n << BigInt(b)), 0n) & ~ERLAUBT).toString();
+const ALLOW = ERLAUBT.toString();
 
 async function api(method, path, body) {
   for (;;) {
@@ -35,7 +38,7 @@ for (const kategorie of kategorien) {
     for (const rolle of rollen) {
       gesamt++;
       try {
-        await api("PUT", `/channels/${c.id}/permissions/${rolle}`, { type: 0, allow: "0", deny: DENY });
+        await api("PUT", `/channels/${c.id}/permissions/${rolle}`, { type: 0, allow: ALLOW, deny: DENY });
       } catch (e) {
         fehler++;
         console.log(`❌ ${c.name} / ${rolle}: ${e.message}`);
