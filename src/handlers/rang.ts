@@ -25,6 +25,7 @@ export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interactio
 
   if (sub.name === "verlauf") return verlauf(env, guildId, opts.nutzer);
   if (sub.name === "warn" || sub.name === "unwarn") return warnCommand(env, ctx, i, sub.name, opts);
+  if (sub.name === "zusatzrolle") return zusatzrolle(env, ctx, i, opts);
 
   const typ = sub.name === "downrank" ? "downrank" : "uprank";
   const target: string = opts.nutzer;
@@ -103,6 +104,51 @@ export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interactio
   });
 }
 
+/** /rang zusatzrolle nutzer rolle [aktion] [grund] */
+async function zusatzrolle(env: Env, ctx: ExecutionContext, i: Interaction, opts: Record<string, any>): Promise<Response> {
+  const guildId = i.guild_id!;
+  const target: string = opts.nutzer;
+  const rolle: string = opts.rolle;
+  const entfernen = opts.aktion === "entfernen";
+  const grund: string | undefined = opts.grund;
+  if (target === userId(i) && !hasPerm(i, Perm.ADMINISTRATOR)) return reply("⛔ Du kannst dir selbst keine Rollen geben oder nehmen.");
+
+  return deferred(env, ctx, i, async () => {
+    const [roles, guild] = await Promise.all([
+      discord<Role[]>(env, "GET", `/guilds/${guildId}/roles`),
+      discord<{ owner_id: string }>(env, "GET", `/guilds/${guildId}`),
+    ]);
+    const pos = new Map(roles.map((r) => [r.id, r]));
+    const role = pos.get(rolle);
+    if (!role) return `❌ Rolle ${mention(rolle)} gibt es nicht.`;
+    if (role.managed || rolle === guildId) return `❌ ${mention(rolle)} kann nicht vergeben werden (Bot-/Systemrolle).`;
+    const myTop = Math.max(0, ...(i.member?.roles ?? []).map((r) => pos.get(r)?.position ?? 0));
+    if (guild.owner_id !== userId(i) && !hasPerm(i, Perm.ADMINISTRATOR) && role.position >= myTop) {
+      return `⛔ ${mention(rolle)} steht gleich hoch oder über deiner höchsten Rolle.`;
+    }
+    const reason = `Zusatzrolle ${entfernen ? "entfernt" : "vergeben"} von ${userId(i)}${grund ? `: ${grund}` : ""}`.slice(0, 400);
+    try {
+      await discord(env, entfernen ? "DELETE" : "PUT", `/guilds/${guildId}/members/${target}/roles/${rolle}`, undefined, reason);
+    } catch {
+      return `❌ Das ging nicht. Die Bot-Rolle muss in den Server-Einstellungen **über** ${mention(rolle)} stehen.`;
+    }
+    await env.DB.prepare(
+      "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, hinzugefuegt, entfernt, grund, von, created_at) VALUES (?, ?, 'zusatzrolle', NULL, NULL, ?, ?, ?, ?, ?)",
+    )
+      .bind(guildId, target, JSON.stringify(entfernen ? [] : [rolle]), JSON.stringify(entfernen ? [rolle] : []), grund ?? null, userId(i), Date.now())
+      .run();
+    const cfg = await getConfig(env, guildId);
+    ctx.waitUntil(
+      log(env, cfg, {
+        title: entfernen ? "➖ Zusatzrolle entfernt" : "➕ Zusatzrolle vergeben",
+        description: `${mention(rolle)} ${entfernen ? "von" : "an"} <@${target}> • durch <@${userId(i)}>${grund ? `\n**Grund:** ${grund}` : ""}`,
+        color: entfernen ? Colors.ORANGE : Colors.GREEN,
+      }),
+    );
+    return `✅ <@${target}> ${entfernen ? "wurde" : "hat"} ${mention(rolle)} ${entfernen ? "entfernt" : "bekommen"}.`;
+  });
+}
+
 async function verlauf(env: Env, guildId: string, target: string): Promise<Response> {
   const { results } = await env.DB.prepare(
     "SELECT typ, vorher, nachher, hinzugefuegt, entfernt, grund, von, created_at FROM rank_changes WHERE guild_id = ? AND user_id = ? ORDER BY id DESC LIMIT 15",
@@ -117,6 +163,9 @@ async function verlauf(env: Env, guildId: string, target: string): Promise<Respo
     ].filter(Boolean).join(" ");
     if (r.typ === "warn" || r.typ === "unwarn") {
       return `${r.typ === "warn" ? "⚠️" : "✅"} <t:${Math.floor(r.created_at / 1000)}:d> ${r.typ === "warn" ? "Warn" : "Warn entfernt"}: ${r.vorher ? mention(r.vorher) : "–"} ➜ ${r.nachher ? mention(r.nachher) : "–"} • von <@${r.von}>${r.grund ? `\n  *${r.grund.slice(0, 100)}*` : ""}`;
+    }
+    if (r.typ === "zusatzrolle") {
+      return `🏷️ <t:${Math.floor(r.created_at / 1000)}:d> Zusatzrolle ${extra} • von <@${r.von}>${r.grund ? `\n  *${r.grund.slice(0, 100)}*` : ""}`;
     }
     return `${r.typ === "uprank" ? "📈" : "📉"} <t:${Math.floor(r.created_at / 1000)}:d> ${r.vorher ? mention(r.vorher) : "–"} ➜ ${r.nachher ? mention(r.nachher) : "–"} ${extra} • von <@${r.von}>${r.grund ? `\n  *${r.grund.slice(0, 100)}*` : ""}`;
   });

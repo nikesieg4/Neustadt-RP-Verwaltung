@@ -148,6 +148,12 @@
         { "type": 5, "name": "alle", "description": "Alle Warns entfernen", "required": false },
         { "type": 3, "name": "grund", "description": "Grund", "required": false, "max_length": 500 }
       ] },
+      { "type": 1, "name": "zusatzrolle", "description": "Gibt einer Person eine zusätzliche Rolle (oder entfernt sie).", "options": [
+        { "type": 6, "name": "nutzer", "description": "Wer?", "required": true },
+        { "type": 8, "name": "rolle", "description": "Welche Rolle?", "required": true },
+        { "type": 3, "name": "aktion", "description": "Geben oder entfernen (Standard: geben)", "required": false, "choices": [ { "name": "geben", "value": "geben" }, { "name": "entfernen", "value": "entfernen" } ] },
+        { "type": 3, "name": "grund", "description": "Grund", "required": false, "max_length": 500 }
+      ] },
       { "type": 1, "name": "verlauf", "description": "Zeigt Rangänderungen und Warns einer Person.", "options": [
         { "type": 6, "name": "nutzer", "description": "Wer?", "required": true }
       ] }
