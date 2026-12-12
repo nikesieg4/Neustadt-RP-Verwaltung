@@ -17,7 +17,7 @@ interface Member {
 
 const MAX_PER_ROLE = 40;
 
-async function allMembers(env: Env, guildId: string): Promise<Member[]> {
+export async function allMembers(env: Env, guildId: string): Promise<Member[]> {
   const out: Member[] = [];
   let after = "0";
   for (let page = 0; page < 20; page++) {

@@ -175,7 +175,7 @@ async function verlauf(env: Env, guildId: string, target: string): Promise<Respo
 // ---------- Warns ----------
 
 /** Warn-Rollen (Stufe 1, 2, 3 = Teamsperre) aus wrangler.toml */
-function warnRoles(env: Env): string[] {
+export function warnRoles(env: Env): string[] {
   return (env.WARN_ROLLEN ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 }
 

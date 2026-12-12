@@ -5,6 +5,7 @@ import { markdownToMessages } from "../markdown";
 import { rpPanelMessage } from "./rp";
 import { schichtPanelMessage } from "./schicht";
 import { buildTeamliste } from "./teamliste";
+import { buildTeamwarnliste } from "./teamwarnliste";
 import { spielerlogPanelMessage } from "./spielerlog";
 
 /** Panel-Text aus Markdown: erste "# "-Zeile = Titel, Rest = Beschreibung. */
@@ -92,7 +93,8 @@ export function handlePosten(env: Env, ctx: ExecutionContext, i: Interaction): R
   const guildId = i.guild_id!;
 
   return deferred(env, ctx, i, async () => {
-    const messages = key === "teamliste" ? await buildTeamliste(env, guildId) : buildPost(key);
+    const messages =
+      key === "teamliste" ? await buildTeamliste(env, guildId) : key === "teamwarnliste" ? await buildTeamwarnliste(env, guildId) : buildPost(key);
 
     // Alte Version derselben Nachricht entfernen, damit nichts doppelt im Kanal steht.
     const old = await env.DB.prepare("SELECT channel_id, message_ids FROM posted_messages WHERE guild_id = ? AND key = ?")

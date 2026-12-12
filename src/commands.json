@@ -18,7 +18,8 @@
           { "name": "RP-Start-Panel (Verwaltung)", "value": "rp-panel" },
           { "name": "Schicht-Panel", "value": "schicht-panel" },
           { "name": "Ingame-Moderation (Warn/Kick/Bann)", "value": "spielerlog-panel" },
-          { "name": "Teamliste", "value": "teamliste" }
+          { "name": "Teamliste", "value": "teamliste" },
+          { "name": "Teamwarn-Liste", "value": "teamwarnliste" }
         ]
       },
       { "type": 7, "name": "kanal", "description": "Kanal (Standard: dieser Kanal)", "required": false, "channel_types": [0, 5] }

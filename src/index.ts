@@ -3,6 +3,7 @@ import { hasPerm, InteractionType, json, Perm, reply, ResponseType, type Interac
 import { verifyDiscordRequest } from "./verify";
 import { checkRolle } from "./berechtigungen";
 import { scheduledTeamliste } from "./handlers/teamliste";
+import { scheduledTeamwarnliste } from "./handlers/teamwarnliste";
 import { expireWarns, rangCommand } from "./handlers/rang";
 import { processRoleJobs } from "./rolejob";
 import { rolleVergeben } from "./handlers/massenrollen";
@@ -68,6 +69,8 @@ export default {
     if (minute === 0) ctx.waitUntil(expireWarns(env));
     // Teamliste alle 30 Minuten auffrischen
     if (minute % 30 === 0) ctx.waitUntil(scheduledTeamliste(env));
+    // Teamwarn-Liste alle 10 Minuten auffrischen
+    ctx.waitUntil(scheduledTeamwarnliste(env));
   },
 } satisfies ExportedHandler<Env>;
 
