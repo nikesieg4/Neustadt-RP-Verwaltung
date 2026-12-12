@@ -227,7 +227,16 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
     const cfg = await getConfig(env, guildId);
     const sperre = action === "warn" && next === 3;
     const sperreTage = sperre ? Math.max(0, Math.trunc(Number(opts.sperre_tage))) : 0;
-    const ablauf = sperre && sperreTage > 0 ? Date.now() + sperreTage * 86_400_000 : null;
+    const now = Date.now();
+    let ablauf: number | null;
+    if (action === "warn") {
+      // Teamsperre: Sperr-Ende (null = unbefristet). Warn 1/2: eigene Laufzeit oder Standard 30 Tage.
+      const tage = opts.ablauf_tage ? Math.max(1, Math.trunc(Number(opts.ablauf_tage))) : 30;
+      ablauf = sperre ? (sperreTage > 0 ? now + sperreTage * 86_400_000 : null) : now + tage * 86_400_000;
+    } else {
+      // Unwarn: die darunterliegende Stufe behält ihr eigenes Ablaufdatum
+      ablauf = next > 0 ? await warnExpiry(env, guildId, target, levels, next) : null;
+    }
     let removedTeam: string[] = [];
     let restored: string[] = [];
     let teamNote = "";
@@ -275,7 +284,7 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
             title: sperre ? "⛔┃Teamsperre" : `⚠️┃Teamwarn (${next}/3)`,
             description: sperre
               ? `<@${target}> hat den **3. Warn** erhalten und ist damit **für das Team gesperrt**.${removedTeam.length ? " Die Teamrollen wurden entfernt." : ""}`
-              : `<@${target}> hat einen Warn erhalten.${next === 2 ? " Beim nächsten Warn folgt die **Teamsperre**." : ""}\nOhne neuen Warn sinkt die Stufe <t:${Math.floor((Date.now() + WARN_ABLAUF_MS) / 1000)}:R> automatisch.`,
+              : `<@${target}> hat einen Warn erhalten.${next === 2 ? " Beim nächsten Warn folgt die **Teamsperre**." : ""}\nDieser Warn läuft <t:${Math.floor(ablauf! / 1000)}:R> ab (<t:${Math.floor(ablauf! / 1000)}:d>).`,
             color: sperre ? Colors.RED : Colors.ORANGE,
             fields: [
               { name: "Stufe", value: mention(after!), inline: true },
@@ -316,10 +325,24 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
 
 export const WARN_ABLAUF_MS = 30 * 86_400_000;
 
+/** Ablauf eines Warns: eigenes Datum, sonst 30 Tage ab Vergabe. */
+export const effektiverAblauf = (r: { created_at: number; ablauf: number | null }) => r.ablauf ?? r.created_at + WARN_ABLAUF_MS;
+
+/** Ablaufdatum der Warn-Stufe 1 oder 2 (aus dem letzten Warn, der diese Stufe vergeben hat). */
+async function warnExpiry(env: Env, guildId: string, user: string, levels: string[], level: number): Promise<number> {
+  const row = await env.DB.prepare(
+    "SELECT created_at, ablauf FROM rank_changes WHERE guild_id = ? AND user_id = ? AND typ = 'warn' AND nachher = ? ORDER BY id DESC LIMIT 1",
+  )
+    .bind(guildId, user, levels[level - 1])
+    .first<{ created_at: number; ablauf: number | null }>();
+  return row ? effektiverAblauf(row) : Date.now() + WARN_ABLAUF_MS;
+}
+
 /**
  * Cron (stündlich):
- * - 1. und 2. Warn sinken 30 Tage nach der letzten Änderung um eine Stufe.
- * - Die Teamsperre (3. Warn) endet zum angegebenen Datum: zurück auf den 2. Warn,
+ * - Jeder Warn hat ein eigenes Ablaufdatum (ablauf_tage, Standard 30 Tage). Läuft die
+ *   aktuelle Stufe ab, fällt man auf die nächste noch gültige Stufe darunter.
+ * - Die Teamsperre (3. Warn) endet zum angegebenen Datum: zurück auf den 2. Warn (noch 30 Tage),
  *   die entfernten Teamrollen werden zurückgegeben. Unbefristete Sperren laufen nicht ab.
  */
 export async function expireWarns(env: Env) {
@@ -329,17 +352,29 @@ export async function expireWarns(env: Env) {
   const { results } = await env.DB.prepare(
     `SELECT rc.guild_id, rc.user_id, rc.nachher, rc.entfernt FROM rank_changes rc
      WHERE rc.typ IN ('warn', 'unwarn') AND rc.nachher IS NOT NULL
-       AND ((rc.nachher != ? AND rc.created_at < ?) OR (rc.nachher = ? AND rc.ablauf IS NOT NULL AND rc.ablauf < ?))
+       AND ((rc.nachher != ? AND COALESCE(rc.ablauf, rc.created_at + ?) < ?) OR (rc.nachher = ? AND rc.ablauf IS NOT NULL AND rc.ablauf < ?))
        AND rc.id = (SELECT MAX(r2.id) FROM rank_changes r2 WHERE r2.guild_id = rc.guild_id AND r2.user_id = rc.user_id AND r2.typ IN ('warn', 'unwarn'))
      LIMIT 20`,
   )
-    .bind(levels[2], now - WARN_ABLAUF_MS, levels[2], now)
+    .bind(levels[2], WARN_ABLAUF_MS, now, levels[2], now)
     .all<{ guild_id: string; user_id: string; nachher: string; entfernt: string }>();
 
   for (const r of results) {
     const level = levels.indexOf(r.nachher) + 1;
-    const next = level - 1;
     const sperreEnde = level === 3;
+    // Jede Stufe hat ihr eigenes Ablaufdatum: alle schon abgelaufenen Stufen darunter gleich mit entfernen.
+    // Nach einer Teamsperre bleibt der 2. Warn noch 30 Tage.
+    let next = level - 1;
+    let nextAblauf: number | null = null;
+    if (sperreEnde) nextAblauf = now + WARN_ABLAUF_MS;
+    else {
+      while (next > 0) {
+        nextAblauf = await warnExpiry(env, r.guild_id, r.user_id, levels, next);
+        if (nextAblauf > now) break;
+        next--;
+        nextAblauf = null;
+      }
+    }
     const text = sperreEnde ? "Teamsperre abgelaufen" : "Warn automatisch abgelaufen (30 Tage)";
     try {
       let roles: string[] | null = null;
@@ -361,14 +396,14 @@ export async function expireWarns(env: Env) {
         }
       }
       await env.DB.prepare(
-        "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, hinzugefuegt, grund, von, created_at) VALUES (?, ?, 'unwarn', ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, hinzugefuegt, grund, von, created_at, ablauf) VALUES (?, ?, 'unwarn', ?, ?, ?, ?, ?, ?, ?)",
       )
-        .bind(r.guild_id, r.user_id, r.nachher, next ? levels[next - 1] : null, JSON.stringify(restored), sperreEnde ? "Teamsperre abgelaufen" : "Automatisch abgelaufen (30 Tage)", env.DISCORD_APPLICATION_ID, Date.now())
+        .bind(r.guild_id, r.user_id, r.nachher, next ? levels[next - 1] : null, JSON.stringify(restored), sperreEnde ? "Teamsperre abgelaufen" : "Automatisch abgelaufen", env.DISCORD_APPLICATION_ID, Date.now(), next ? nextAblauf : null)
         .run();
       const cfg = await getConfig(env, r.guild_id);
       const embed = {
         title: sperreEnde ? "🔓┃Teamsperre beendet" : "⌛ Warn abgelaufen",
-        description: `<@${r.user_id}>: ${mention(r.nachher)} ➜ ${next ? mention(levels[next - 1]) : "kein Warn"}${sperreEnde ? "" : " (30 Tage ohne neuen Warn)"}${restored.length ? `\n➕ Zurückgegebene Teamrollen: ${list(restored)}` : ""}${roles ? "" : "\n*Person ist nicht mehr auf dem Server.*"}`,
+        description: `<@${r.user_id}>: ${mention(r.nachher)} ➜ ${next ? mention(levels[next - 1]) : "kein Warn"}${sperreEnde ? "" : " (Laufzeit abgelaufen)"}${restored.length ? `\n➕ Zurückgegebene Teamrollen: ${list(restored)}` : ""}${roles ? "" : "\n*Person ist nicht mehr auf dem Server.*"}`,
         color: Colors.GREEN,
       };
       await log(env, cfg, embed);

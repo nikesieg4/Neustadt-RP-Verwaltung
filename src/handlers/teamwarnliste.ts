@@ -1,7 +1,7 @@
 import type { Env } from "../env";
 import { Colors, discord, DiscordError } from "../discord";
 import { allMembers } from "./teamliste";
-import { WARN_ABLAUF_MS, warnRoles } from "./rang";
+import { effektiverAblauf, warnRoles } from "./rang";
 
 const DAY = 86_400_000;
 const tage = (ms: number) => {
@@ -25,15 +25,20 @@ export async function buildTeamwarnliste(env: Env, guildId: string): Promise<Rec
   }
   // Letzte Warn-Änderung und letzte Warn je Person
   const { results } = await env.DB.prepare(
-    "SELECT user_id, typ, created_at, ablauf FROM rank_changes WHERE guild_id = ? AND typ IN ('warn', 'unwarn') ORDER BY id",
+    "SELECT user_id, typ, nachher, created_at, ablauf FROM rank_changes WHERE guild_id = ? AND typ IN ('warn', 'unwarn') ORDER BY id",
   )
     .bind(guildId)
-    .all<{ user_id: string; typ: string; created_at: number; ablauf: number | null }>();
+    .all<{ user_id: string; typ: string; nachher: string | null; created_at: number; ablauf: number | null }>();
   const last = new Map<string, { created_at: number; ablauf: number | null }>();
   const lastWarn = new Map<string, number>();
+  const stufenAblauf = new Map<string, number>(); // `${user}:${stufe}` → Ablauf des Warns, der diese Stufe vergeben hat
   for (const r of results) {
     last.set(r.user_id, { created_at: r.created_at, ablauf: r.ablauf });
-    if (r.typ === "warn") lastWarn.set(r.user_id, r.created_at);
+    if (r.typ === "warn") {
+      lastWarn.set(r.user_id, r.created_at);
+      const lv = r.nachher ? levels.indexOf(r.nachher) + 1 : 0;
+      if (lv === 1 || lv === 2) stufenAblauf.set(`${r.user_id}:${lv}`, effektiverAblauf(r));
+    }
   }
 
   const now = Date.now();
@@ -48,17 +53,25 @@ export async function buildTeamwarnliste(env: Env, guildId: string): Promise<Rec
 
   const lines = rows.map((r) => {
     const parts: string[] = [];
-    // Stufe 3: Sperre bis "ablauf", danach je 30 Tage pro Stufe abwärts.
-    let start: number | null;
+    // Ablauf der aktuellen Stufe steht in der letzten Änderung; tiefere Stufen haben ihr eigenes Datum.
+    let oben: number | null = null;
     if (r.level === 3) {
       const ende = r.info?.ablauf ?? null;
       parts.push(ende ? `🔒 Teamsperre ${tage(ende - now)}` : "🔒 Teamsperre unbefristet");
-      start = ende;
+      oben = ende === null ? null : ende + 30 * DAY; // danach bleibt Warn 2 noch 30 Tage
+      parts.push(oben === null ? "Warn 2 danach noch 30 Tage" : `Warn 2 ${tage(oben - now)}`);
+    } else if (r.info) {
+      oben = effektiverAblauf(r.info);
+      parts.push(`Warn ${r.level} ${tage(oben - now)}`);
     } else {
-      start = r.info ? r.info.created_at : null;
+      parts.push(`Warn ${r.level} (ohne Eintrag)`);
     }
-    for (let lv = Math.min(r.level, 2), n = 1; lv >= 1; lv--, n++) {
-      parts.push(start === null ? `Warn ${lv} läuft nicht ab` : `Warn ${lv} ${tage(start + n * WARN_ABLAUF_MS - now)}`);
+    for (let lv = Math.min(r.level, 3) - (r.level === 3 ? 2 : 1); lv >= 1; lv--) {
+      const e = stufenAblauf.get(`${r.id}:${lv}`);
+      if (e === undefined) parts.push(`Warn ${lv} (ohne Eintrag)`);
+      else if (oben === null || e <= oben) parts.push(`Warn ${lv} endet mit Warn ${lv + 1}`);
+      else parts.push(`Warn ${lv} ${tage(e - now)}`);
+      if (e !== undefined && oben !== null) oben = Math.max(oben, e);
     }
     const seit = r.warnAt ? ` • zuletzt <t:${Math.floor(r.warnAt / 1000)}:R>` : "";
     return `${r.level === 3 ? "🔴" : r.level === 2 ? "🟠" : "🟡"} <@${r.id}> – ${parts.join(" – ")}${seit}`;
