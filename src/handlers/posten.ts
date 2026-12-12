@@ -7,6 +7,7 @@ import { schichtPanelMessage } from "./schicht";
 import { buildTeamliste } from "./teamliste";
 import { buildTeamwarnliste } from "./teamwarnliste";
 import { spielerlogPanelMessage } from "./spielerlog";
+import { teampanelMessage } from "./teampanel";
 
 /** Panel-Text aus Markdown: erste "# "-Zeile = Titel, Rest = Beschreibung. */
 function panelEmbed(md: string, fallbackTitle: string, color: number) {
@@ -83,6 +84,7 @@ export function buildPost(key: string): Record<string, unknown>[] {
   if (key === "rp-panel") return [rpPanelMessage()];
   if (key === "schicht-panel") return [schichtPanelMessage()];
   if (key === "spielerlog-panel") return [spielerlogPanelMessage()];
+  if (key === "team-panel") return [teampanelMessage()];
   throw new Error(`Unbekannte Auswahl: ${key}`);
 }
 

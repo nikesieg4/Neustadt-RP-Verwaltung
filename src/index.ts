@@ -11,6 +11,7 @@ import { schichtResetAsk, schichtResetConfirm } from "./handlers/schichtreset";
 import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./handlers/schicht";
 import { handleApi } from "./api";
 import { handleSpielerlog } from "./handlers/spielerlog";
+import { handleTeampanel } from "./handlers/teampanel";
 import { handlePosten } from "./handlers/posten";
 import { handleEinstellungen } from "./handlers/einstellungen";
 import { handleRp } from "./handlers/rp";
@@ -126,6 +127,7 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
       if (action === "reject") return rejectButton(env, i, Number(arg));
       if (action === "rejectmodal" && isModal) return rejectModal(env, ctx, i, Number(arg));
     }
+    if (area === "teampanel") return handleTeampanel(env, ctx, i, action, arg);
     if (area === "spielerlog") return handleSpielerlog(env, ctx, i, action, arg);
     if (area === "schichtreset") return schichtResetConfirm(env, ctx, i, arg, action === "ok");
     if (area === "schicht") return handleSchichtButton(env, ctx, i, action);

@@ -19,7 +19,8 @@
           { "name": "Schicht-Panel", "value": "schicht-panel" },
           { "name": "Ingame-Moderation (Warn/Kick/Bann)", "value": "spielerlog-panel" },
           { "name": "Teamliste", "value": "teamliste" },
-          { "name": "Teamwarn-Liste", "value": "teamwarnliste" }
+          { "name": "Teamwarn-Liste", "value": "teamwarnliste" },
+          { "name": "Team-Verwaltung (Uprank/Warn/Teamkick)", "value": "team-panel" }
         ]
       },
       { "type": 7, "name": "kanal", "description": "Kanal (Standard: dieser Kanal)", "required": false, "channel_types": [0, 5] }
@@ -149,6 +150,10 @@
         { "type": 6, "name": "nutzer", "description": "Wer?", "required": true },
         { "type": 5, "name": "alle", "description": "Alle Warns entfernen", "required": false },
         { "type": 3, "name": "grund", "description": "Grund", "required": false, "max_length": 500 }
+      ] },
+      { "type": 1, "name": "teamkick", "description": "Entfernt eine Person aus dem Team (alle Teamrollen weg).", "options": [
+        { "type": 6, "name": "nutzer", "description": "Wer?", "required": true },
+        { "type": 3, "name": "grund", "description": "Grund", "required": true, "max_length": 500 }
       ] },
       { "type": 1, "name": "zusatzrolle", "description": "Gibt einer Person eine zusätzliche Rolle (oder entfernt sie).", "options": [
         { "type": 6, "name": "nutzer", "description": "Wer?", "required": true },

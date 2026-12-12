@@ -26,6 +26,7 @@ export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interactio
   if (sub.name === "verlauf") return verlauf(env, guildId, opts.nutzer);
   if (sub.name === "warn" || sub.name === "unwarn") return warnCommand(env, ctx, i, sub.name, opts);
   if (sub.name === "zusatzrolle") return zusatzrolle(env, ctx, i, opts);
+  if (sub.name === "teamkick") return teamkick(env, ctx, i, opts);
 
   const typ = sub.name === "downrank" ? "downrank" : "uprank";
   const target: string = opts.nutzer;
@@ -104,6 +105,64 @@ export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interactio
   });
 }
 
+/** /rang teamkick: alle Teamrollen (ab Team-Rolle aufwärts) und Warn-Rollen entfernen */
+async function teamkick(env: Env, ctx: ExecutionContext, i: Interaction, opts: Record<string, any>): Promise<Response> {
+  const guildId = i.guild_id!;
+  const target: string = opts.nutzer;
+  const grund: string | undefined = opts.grund;
+  if (target === userId(i)) return reply("⛔ Du kannst dich nicht selbst aus dem Team entfernen.");
+  if (!grund) return reply("❌ Bitte einen Grund angeben.");
+
+  return deferred(env, ctx, i, async () => {
+    const [roles, guild, member, cfg] = await Promise.all([
+      discord<Role[]>(env, "GET", `/guilds/${guildId}/roles`),
+      discord<{ owner_id: string }>(env, "GET", `/guilds/${guildId}`),
+      discord<{ roles: string[] }>(env, "GET", `/guilds/${guildId}/members/${target}`),
+      getConfig(env, guildId),
+    ]);
+    const levels = warnRoles(env);
+    const pos = new Map(roles.map((r) => [r.id, r.position]));
+    const top = (ids: string[]) => Math.max(0, ...ids.filter((r) => !levels.includes(r)).map((r) => pos.get(r) ?? 0));
+    if (guild.owner_id !== userId(i) && !hasPerm(i, Perm.ADMINISTRATOR) && top(member.roles) >= top(i.member?.roles ?? [])) {
+      return "⛔ Du kannst nur Personen aus dem Team entfernen, deren höchste Rolle unter deiner liegt.";
+    }
+    const teamPos = cfg.team_rolle ? pos.get(cfg.team_rolle) : undefined;
+    if (teamPos === undefined) return "⚙️ Keine Team-Rolle eingestellt (`/einstellungen team-rolle`).";
+    const managed = new Set(roles.filter((r) => r.managed).map((r) => r.id));
+    const toRemove = member.roles.filter((r) => !managed.has(r) && ((pos.get(r) ?? -1) >= teamPos || levels.includes(r)));
+    if (!toRemove.length) return `ℹ️ <@${target}> hat keine Teamrollen.`;
+    const reason = `Teamkick von ${userId(i)}: ${grund}`.slice(0, 400);
+    const removed: string[] = [];
+    const failed: string[] = [];
+    for (const r of toRemove) {
+      await discord(env, "DELETE", `/guilds/${guildId}/members/${target}/roles/${r}`, undefined, reason)
+        .then(() => removed.push(r))
+        .catch(() => failed.push(r));
+    }
+    await env.DB.prepare(
+      "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, hinzugefuegt, entfernt, grund, von, created_at) VALUES (?, ?, 'teamkick', NULL, NULL, '[]', ?, ?, ?, ?)",
+    )
+      .bind(guildId, target, JSON.stringify(removed), grund, userId(i), Date.now())
+      .run();
+    const embed = {
+      title: "🚪┃Teamkick",
+      description: `<@${target}> wurde **aus dem Team entfernt**.`,
+      color: Colors.RED,
+      fields: [
+        { name: "Durchgeführt von", value: `<@${userId(i)}>`, inline: true },
+        { name: "Grund", value: grund.slice(0, 1024), inline: false },
+        ...(removed.length ? [{ name: "➖ Entfernte Rollen", value: list(removed).slice(0, 1024), inline: false }] : []),
+      ],
+      footer: { text: "Neustadt RP • Teamverwaltung" },
+      timestamp: new Date().toISOString(),
+    };
+    const channel = cfg.uprank_kanal || i.channel_id!;
+    await discord(env, "POST", `/channels/${channel}/messages`, { content: `<@${target}>`, allowed_mentions: { users: [target] }, embeds: [embed] });
+    ctx.waitUntil(log(env, cfg, { ...embed, title: "🚪┃Teamkick (Log)" }));
+    return `✅ <@${target}> wurde aus dem Team entfernt und in <#${channel}> angekündigt.${failed.length ? `\n⚠️ Nicht entfernt (Bot-Rolle zu niedrig?): ${list(failed)}` : ""}`;
+  });
+}
+
 /** /rang zusatzrolle nutzer rolle [aktion] [grund] */
 async function zusatzrolle(env: Env, ctx: ExecutionContext, i: Interaction, opts: Record<string, any>): Promise<Response> {
   const guildId = i.guild_id!;
@@ -163,6 +222,9 @@ async function verlauf(env: Env, guildId: string, target: string): Promise<Respo
     ].filter(Boolean).join(" ");
     if (r.typ === "warn" || r.typ === "unwarn") {
       return `${r.typ === "warn" ? "⚠️" : "✅"} <t:${Math.floor(r.created_at / 1000)}:d> ${r.typ === "warn" ? "Warn" : "Warn entfernt"}: ${r.vorher ? mention(r.vorher) : "–"} ➜ ${r.nachher ? mention(r.nachher) : "–"} • von <@${r.von}>${r.grund ? `\n  *${r.grund.slice(0, 100)}*` : ""}`;
+    }
+    if (r.typ === "teamkick") {
+      return `🚪 <t:${Math.floor(r.created_at / 1000)}:d> Teamkick ${extra} • von <@${r.von}>${r.grund ? `\n  *${r.grund.slice(0, 100)}*` : ""}`;
     }
     if (r.typ === "zusatzrolle") {
       return `🏷️ <t:${Math.floor(r.created_at / 1000)}:d> Zusatzrolle ${extra} • von <@${r.von}>${r.grund ? `\n  *${r.grund.slice(0, 100)}*` : ""}`;
