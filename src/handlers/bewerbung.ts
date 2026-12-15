@@ -204,10 +204,9 @@ export async function showApplicationForm(env: Env, i: Interaction, bereichId: s
   );
 }
 
-/** Frage auf Überschrift (max. 45) und Beschreibung (max. 100) verteilen. */
+/** Frage auf Überschrift (max. 45) und Beschreibung (Rest, max. 100) verteilen, ohne „Frage N“. */
 function splitFrage(frage: string, nr: number): [string, string | undefined] {
   if (frage.length <= 45) return [frage, undefined];
-  if (frage.length <= 100) return [`Frage ${nr}`, frage];
   let cut = frage.lastIndexOf(" ", 44);
   if (cut < 20) cut = 44;
   return [`${frage.slice(0, cut)} …`.slice(0, 45), `… ${frage.slice(cut).trim()}`.slice(0, 100)];
