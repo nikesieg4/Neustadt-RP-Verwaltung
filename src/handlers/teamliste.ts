@@ -125,3 +125,27 @@ export async function scheduledTeamliste(env: Env) {
     }
   }
 }
+
+const BOLD_DIGITS = "𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗";
+const fett = (n: number) => [...String(n)].map((d) => [...BOLD_DIGITS][Number(d)]).join("");
+
+/** Cron (alle 4 Std.): Kanalname mit der Anzahl der Teamler (Mitglieder mit Team-Rolle) aktualisieren. */
+export async function scheduledTeamZaehler(env: Env) {
+  const { results } = await env.DB.prepare(
+    "SELECT c.guild_id, c.value AS kanal, t.value AS rolle FROM config c LEFT JOIN config t ON t.guild_id = c.guild_id AND t.key = 'team_rolle' WHERE c.key = 'teamzaehler_kanal'",
+  ).all<{ guild_id: string; kanal: string; rolle: string | null }>();
+  for (const row of results) {
+    if (!row.rolle) continue;
+    try {
+      const members = await allMembers(env, row.guild_id);
+      const anzahl = members.filter((m) => !m.user.bot && m.roles.includes(row.rolle!)).length;
+      const kanal = await discord<{ name: string }>(env, "GET", `/channels/${row.kanal}`);
+      // Vorderen Teil des Namens behalten, nur die Zahl am Ende ersetzen
+      const prefix = kanal.name.replace(/[\d\u{1D7CE}-\u{1D7FF}]+\s*$/u, "");
+      const name = `${prefix || "💫  |  𝐓𝐞𝐚𝐦𝐥𝐞𝐫: "}${fett(anzahl)}`;
+      if (name !== kanal.name) await discord(env, "PATCH", `/channels/${row.kanal}`, { name }, "Teamler-Anzahl aktualisiert");
+    } catch (err) {
+      console.error("Team-Zähler fehlgeschlagen", err);
+    }
+  }
+}

@@ -2,7 +2,7 @@ import type { Env } from "./env";
 import { hasPerm, InteractionType, json, Perm, reply, ResponseType, type Interaction } from "./discord";
 import { verifyDiscordRequest } from "./verify";
 import { checkRolle } from "./berechtigungen";
-import { scheduledTeamliste } from "./handlers/teamliste";
+import { scheduledTeamliste, scheduledTeamZaehler } from "./handlers/teamliste";
 import { scheduledTeamwarnliste } from "./handlers/teamwarnliste";
 import { expireWarns, rangCommand } from "./handlers/rang";
 import { processRoleJobs } from "./rolejob";
@@ -68,8 +68,11 @@ export default {
     ctx.waitUntil(scheduledLeaderboards(env));
     // Abgelaufene Warns stündlich prüfen
     if (minute === 0) ctx.waitUntil(expireWarns(env));
-    // Teamliste alle 30 Minuten auffrischen
-    if (minute % 30 === 0) ctx.waitUntil(scheduledTeamliste(env));
+    // Teamliste und Teamler-Zähler alle 4 Stunden auffrischen
+    if (minute === 0 && new Date(_event.scheduledTime).getUTCHours() % 4 === 0) {
+      ctx.waitUntil(scheduledTeamliste(env));
+      ctx.waitUntil(scheduledTeamZaehler(env));
+    }
     // Teamwarn-Liste alle 10 Minuten auffrischen
     ctx.waitUntil(scheduledTeamwarnliste(env));
   },

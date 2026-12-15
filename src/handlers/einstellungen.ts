@@ -14,6 +14,7 @@ const SUB_TO_KEY: Record<string, ConfigKey> = {
   "schicht-rolle": "schicht_rolle",
   "uprank-kanal": "uprank_kanal",
   "spielerlog-kanal": "spielerlog_kanal",
+  "teamzaehler-kanal": "teamzaehler_kanal",
 };
 
 function fmt(key: string, value: string | undefined, guildId: string): string {
@@ -34,12 +35,17 @@ export async function handleEinstellungen(env: Env, i: Interaction): Promise<Res
       `**${label}**\n${k === "server_code" ? `\`${serverCode(env, cfg)}\`` : fmt(k, cfg[k], guildId)}`,
     );
     const roles = BEREICHE.map((b) => `${b.emoji ?? ""} ${b.name}: ${fmt("rolle", cfg[`bewerbung_rolle_${b.id}`], guildId)}`);
-    const cats = TICKET_ARTEN.map((t) => `${t.emoji ?? ""} ${t.name}: ${cfg[`ticket_kategorie_${t.id}`] ? `<#${cfg[`ticket_kategorie_${t.id}`]}>` : "*Standard*"}`);
+    const ping = (id: string) => {
+      const v = cfg[`ticket_ping_${id}`];
+      if (!v) return "";
+      return v === "-" ? " • 🔕 kein Ping" : ` • 🔔 ${v.split(",").map((r) => fmt("rolle", r, guildId)).join(" ")}`;
+    };
+    const cats = TICKET_ARTEN.map((t) => `${t.emoji ?? ""} ${t.name}: ${cfg[`ticket_kategorie_${t.id}`] ? `<#${cfg[`ticket_kategorie_${t.id}`]}>` : "*Standard*"}${ping(t.id)}`);
     return reply({
       embeds: [
         {
           title: "⚙️ Einstellungen – Neustadt RP",
-          description: `${lines.join("\n\n")}\n\n**Ticket-Kategorien pro Art**\n${cats.join("\n")}\n\n**Rollen bei angenommener Bewerbung**\n${roles.join("\n")}`.slice(0, 4000),
+          description: `${lines.join("\n\n")}\n\n**Ticket-Kategorien und Pings pro Art**\n${cats.join("\n")}\n\n**Rollen bei angenommener Bewerbung**\n${roles.join("\n")}`.slice(0, 4000),
           color: Colors.GREY,
         },
       ],
@@ -50,6 +56,21 @@ export async function handleEinstellungen(env: Env, i: Interaction): Promise<Res
     await setConfig(env, guildId, `bewerbung_rolle_${opts.bereich}`, opts.rolle);
     const b = BEREICHE.find((x) => x.id === opts.bereich);
     return reply(`✅ Wer für **${b?.name ?? opts.bereich}** angenommen wird, bekommt jetzt ${fmt("rolle", opts.rolle, guildId)}.`);
+  }
+
+  if (sub.name === "ticket-ping") {
+    const t = TICKET_ARTEN.find((x) => x.id === opts.art);
+    const rollen = [opts.rolle1, opts.rolle2, opts.rolle3, opts.rolle4, opts.rolle5].filter(Boolean) as string[];
+    if (opts.aus) {
+      await setConfig(env, guildId, `ticket_ping_${opts.art}`, "-");
+      return reply(`🔕 Bei **${t?.name ?? opts.art}** wird jetzt niemand mehr gepingt.`);
+    }
+    if (!rollen.length) {
+      await setConfig(env, guildId, `ticket_ping_${opts.art}`, null);
+      return reply(`🔔 Bei **${t?.name ?? opts.art}** werden wieder die zuständigen Rollen gepingt (Standard).`);
+    }
+    await setConfig(env, guildId, `ticket_ping_${opts.art}`, [...new Set(rollen)].join(","));
+    return reply(`🔔 Bei **${t?.name ?? opts.art}** werden jetzt gepingt: ${[...new Set(rollen)].map((r) => fmt("rolle", r, guildId)).join(", ")}`);
   }
 
   if (sub.name === "ticket-kategorie" && opts.art) {

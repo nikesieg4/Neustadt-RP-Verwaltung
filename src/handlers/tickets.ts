@@ -108,6 +108,9 @@ export function submitTicketModal(env: Env, ctx: ExecutionContext, i: Interactio
     ];
     const staff = staffRoles(cfg, art);
     for (const r of staff) overwrites.push({ id: r, type: 0, allow: TEAM_ALLOW.toString() });
+    // Ping-Rollen: eigene Einstellung (/einstellungen ticket-ping), "-" = niemand, sonst die Zuständigen
+    const pingCfg = cfg[`ticket_ping_${art}`];
+    const pings = pingCfg === "-" ? [] : pingCfg ? pingCfg.split(",").filter(Boolean) : staff;
 
     let channel: { id: string };
     try {
@@ -125,8 +128,8 @@ export function submitTicketModal(env: Env, ctx: ExecutionContext, i: Interactio
     await env.DB.prepare("UPDATE tickets SET channel_id = ? WHERE id = ?").bind(channel.id, id).run();
 
     await discord(env, "POST", `/channels/${channel.id}/messages`, {
-      content: `<@${uid}>${staff.map((r) => ` <@&${r}>`).join("")}`,
-      allowed_mentions: { users: [uid], roles: staff },
+      content: `<@${uid}>${pings.map((r) => ` <@&${r}>`).join("")}`,
+      allowed_mentions: { users: [uid], roles: pings },
       embeds: [
         {
           title: `${t?.emoji ?? "🎫"} Ticket #${pad(id)}: ${t?.name ?? art}`,
