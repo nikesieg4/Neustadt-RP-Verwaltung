@@ -18,7 +18,7 @@ export const CONFIG_KEYS = {
   schicht_leaderboard: "Kanal des Schicht-Leaderboards (/schicht leaderboard)",
   schicht_quote: "Schicht-Quote in Minuten pro Woche (/schicht quote)",
 } as const;
-export type ConfigKey = keyof typeof CONFIG_KEYS | `bewerbung_rolle_${string}` | `ticket_kategorie_${string}` | `ticket_ping_${string}` | `bewerbung_kanal_${string}` | "schicht_woche" | `schicht_quote_rolle_${string}` | `schicht_quote_nutzer_${string}`;
+export type ConfigKey = keyof typeof CONFIG_KEYS | `bewerbung_rolle_${string}` | `ticket_kategorie_${string}` | `ticket_ping_${string}` | `bewerbung_kanal_${string}` | `bewerbung_log_kanal_${string}` | "schicht_woche" | `schicht_quote_rolle_${string}` | `schicht_quote_nutzer_${string}`;
 
 // Kurzer Zwischenspeicher, damit nicht jeder Klick die Datenbank fragt.
 const CACHE_MS = 30_000;

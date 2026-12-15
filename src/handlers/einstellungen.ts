@@ -35,7 +35,7 @@ export async function handleEinstellungen(env: Env, i: Interaction): Promise<Res
     const lines = Object.entries(CONFIG_KEYS).map(([k, label]) =>
       `**${label}**\n${k === "server_code" ? `\`${serverCode(env, cfg)}\`` : fmt(k, cfg[k], guildId)}`,
     );
-    const roles = BEREICHE.map((b) => `${b.emoji ?? ""} ${b.name}: ${fmt("rolle", cfg[`bewerbung_rolle_${b.id}`], guildId)} • Kanal: ${cfg[`bewerbung_kanal_${b.id}`] ? `<#${cfg[`bewerbung_kanal_${b.id}`]}>` : "*Standard*"}`);
+    const roles = BEREICHE.map((b) => `${b.emoji ?? ""} ${b.name}: ${fmt("rolle", cfg[`bewerbung_rolle_${b.id}`], guildId)} • Kanal: ${cfg[`bewerbung_kanal_${b.id}`] ? `<#${cfg[`bewerbung_kanal_${b.id}`]}>` : "*Standard*"} • Log: ${cfg[`bewerbung_log_kanal_${b.id}`] ? `<#${cfg[`bewerbung_log_kanal_${b.id}`]}>` : "*Standard*"}`);
     const ping = (id: string) => {
       const v = cfg[`ticket_ping_${id}`];
       if (!v) return "";
@@ -51,6 +51,12 @@ export async function handleEinstellungen(env: Env, i: Interaction): Promise<Res
         },
       ],
     });
+  }
+
+  if (sub.name === "bewerbungs-log-kanal" && opts.bereich) {
+    await setConfig(env, guildId, `bewerbung_log_kanal_${opts.bereich}`, opts.kanal);
+    const b = BEREICHE.find((x) => x.id === opts.bereich);
+    return reply(`✅ Annahmen und Ablehnungen für **${b?.name ?? opts.bereich}** werden jetzt in <#${opts.kanal}> geloggt.`);
   }
 
   if (sub.name === "bewerbungs-kanal" && opts.bereich) {

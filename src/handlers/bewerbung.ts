@@ -359,7 +359,7 @@ export async function decide(
   }
 
   // Eigener Log-Kanal für Bewerbungsentscheidungen (/einstellungen bewerbungs-log-kanal), sonst der normale Log-Kanal
-  await log(env, { ...cfg, log_kanal: cfg.bewerbung_log_kanal || cfg.log_kanal }, {
+  await log(env, { ...cfg, log_kanal: cfg[`bewerbung_log_kanal_${app.position}`] || cfg.bewerbung_log_kanal || cfg.log_kanal }, {
     title: `📝 Bewerbung #${id} ${status}`,
     description: `${app.user_id ? `<@${app.user_id}>` : app.user_name} • ${b?.name ?? app.position} • von <@${reviewer}>${note ? `\n**Begründung:** ${note}` : ""}`,
     color: status === "angenommen" ? Colors.GREEN : Colors.RED,

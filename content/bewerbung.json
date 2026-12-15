@@ -104,13 +104,109 @@
       "id": "icrechte",
       "name": "IC-Rechte",
       "emoji": "🎮",
-      "beschreibung": "Bewerbung für Ingame-Rechte (Admin-/Moderationsrechte im Spiel).",
+      "beschreibung": "Bewerbung für Ingame-Rechte (Voraussetzung: mindestens Senior Supporter).",
       "eigenes_panel": true,
-      "panel_text": "Du möchtest **Ingame-Rechte** auf Neustadt RP erhalten? Klick unten auf den Knopf und beantworte die Fragen ehrlich und ausführlich.\n\nIngame-Rechte setzen besonderes Vertrauen voraus und dürfen ausschließlich für dienstliche Zwecke verwendet werden.",
+      "panel_text": "**Voraussetzung:** Mindestens **Senior Supporter**\n\nBitte beantworte alle Fragen ausführlich, ehrlich und verständlich. Achte auf eine angemessene Rechtschreibung und Grammatik. Deine Antworten werden von der Teamleitung geprüft.\n\n**Ablauf:** 26 Fragen in 6 Teilen\n1️⃣ Persönliche Informationen\n2️⃣ Motivation und Interesse\n3️⃣ Fachwissen und Verantwortungsbewusstsein\n4️⃣ Situationsfragen\n5️⃣ Regelverständnis und Rechteverwaltung\n6️⃣ Abschlussfragen\n\nZum Schluss bestätigst du die abschließende Erklärung.",
       "erklaerung": "Mit dem Absenden dieser Bewerbung bestätige ich, dass alle meine Antworten wahrheitsgemäß sind. Mir ist bewusst, dass Ingame-Rechte ein besonderes Vertrauen voraussetzen und ausschließlich für dienstliche Zwecke verwendet werden dürfen.",
       "bestaetigung": "Ich akzeptiere, dass ein Missbrauch meiner Rechte zum Entzug dieser Rechte und gegebenenfalls zu weiteren teaminternen Konsequenzen führen kann.",
       "danke": "Wir haben deine Bewerbung erhalten und werden uns schnellstmöglich bei dir melden.",
       "fragen": [
+        {
+          "id": "q1",
+          "frage": "Wie lautet dein aktueller Ingame-Name?",
+          "typ": "kurz",
+          "max": 100
+        },
+        {
+          "id": "q2",
+          "frage": "Welchen Rang besitzt du derzeit im Team?",
+          "typ": "kurz",
+          "max": 100
+        },
+        {
+          "id": "q3",
+          "frage": "Wie lange bist du bereits Teil des Notruf-Hamburg-Teams?",
+          "typ": "kurz",
+          "max": 200
+        },
+        {
+          "id": "q4",
+          "frage": "Wie viele Stunden bist du durchschnittlich pro Woche im Dienst?",
+          "typ": "kurz",
+          "max": 100
+        },
+        {
+          "id": "q5",
+          "frage": "Warum möchtest du Ingame-Rechte erhalten?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q6",
+          "frage": "Was möchtest du mit den Ingame-Rechten erreichen?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q7",
+          "frage": "Warum denkst du, dass gerade du für diese Rechte geeignet bist?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q8",
+          "frage": "Welche Vorteile würden deine Ingame-Rechte für das gesamte Team bringen?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q9",
+          "frage": "Was verstehst du unter einem verantwortungsvollen Umgang mit administrativen Rechten?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q10",
+          "frage": "Wie würdest du reagieren, wenn ein Freund dich darum bittet, deine Rechte zu seinem Vorteil einzusetzen?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q11",
+          "frage": "Was würdest du tun, wenn du versehentlich deine Rechte falsch eingesetzt hast?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q12",
+          "frage": "Wie stellst du sicher, dass du deine Rechte nicht missbrauchst?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q13",
+          "frage": "Du bemerkst einen Spieler, der massiv gegen die Serverregeln verstößt. Wie gehst du vor?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q14",
+          "frage": "Ein Teammitglied nutzt seine Ingame-Rechte für private Zwecke. Wie reagierst du?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q15",
+          "frage": "Ein Spieler beschwert sich darüber, dass du deine Rechte angeblich missbrauchst. Wie gehst du mit dieser Situation um?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q16",
+          "frage": "Du wirst von mehreren Spielern gleichzeitig um Hilfe gebeten. Wie priorisierst du die Situationen?",
+          "typ": "lang",
+          "max": 1000
+        },
         {
           "id": "q17",
           "frage": "Du bemerkst, dass ein anderer Supporter eine administrative Maßnahme falsch durchführt. Was unternimmst du?",
