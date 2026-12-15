@@ -6,6 +6,7 @@ export const CONFIG_KEYS = {
   team_rolle: "Team-Rolle (darf Tickets sehen, Bewerbungen bearbeiten, RP starten)",
   ticket_kategorie: "Standard-Kategorie für Tickets (wenn für eine Ticketart keine eigene gesetzt ist)",
   log_kanal: "Log-Kanal (Ticket-Protokolle, Bewerbungsentscheidungen)",
+  bewerbung_log_kanal: "Log-Kanal für angenommene/abgelehnte Bewerbungen (sonst Log-Kanal)",
   bewerbung_kanal: "Kanal, in dem neue Bewerbungen zur Prüfung landen",
   rp_kanal: "Kanal für die RP-Start-Ankündigung",
   rp_ping_rolle: "Rolle, die beim RP-Start gepingt wird",
@@ -17,7 +18,7 @@ export const CONFIG_KEYS = {
   schicht_leaderboard: "Kanal des Schicht-Leaderboards (/schicht leaderboard)",
   schicht_quote: "Schicht-Quote in Minuten pro Woche (/schicht quote)",
 } as const;
-export type ConfigKey = keyof typeof CONFIG_KEYS | `bewerbung_rolle_${string}` | `ticket_kategorie_${string}` | `ticket_ping_${string}` | "schicht_woche" | `schicht_quote_rolle_${string}` | `schicht_quote_nutzer_${string}`;
+export type ConfigKey = keyof typeof CONFIG_KEYS | `bewerbung_rolle_${string}` | `ticket_kategorie_${string}` | `ticket_ping_${string}` | `bewerbung_kanal_${string}` | "schicht_woche" | `schicht_quote_rolle_${string}` | `schicht_quote_nutzer_${string}`;
 
 // Kurzer Zwischenspeicher, damit nicht jeder Klick die Datenbank fragt.
 const CACHE_MS = 30_000;

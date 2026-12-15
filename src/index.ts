@@ -17,7 +17,7 @@ import { handleEinstellungen } from "./handlers/einstellungen";
 import { handleRp } from "./handlers/rp";
 import { claimTicket, releaseTicket, closeTicket, deleteTicket, openTicketButton, reopenTicket, submitTicketModal, ticketCommand } from "./handlers/tickets";
 import { BEREICHE } from "./content";
-import { acceptButton, rejectButton, rejectModal, showApplicationForm, statusCommand, submitApplicationModal } from "./handlers/bewerbung";
+import { acceptDeclaration, acceptButton, rejectButton, rejectModal, showApplicationForm, statusCommand, submitApplicationModal } from "./handlers/bewerbung";
 
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -126,6 +126,7 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
       if (action === "select") return showApplicationForm(env, i, i.data.values?.[0]);
       if (action === "modal" && isModal) return submitApplicationModal(env, ctx, i, arg, Number(arg2 ?? 0));
       if (action === "weiter") return showApplicationForm(env, i, arg, Number(arg2));
+      if (action === "akzept") return acceptDeclaration(env, ctx, i, arg);
       if (action === "accept") return acceptButton(env, ctx, i, Number(arg));
       if (action === "reject") return rejectButton(env, i, Number(arg));
       if (action === "rejectmodal" && isModal) return rejectModal(env, ctx, i, Number(arg));

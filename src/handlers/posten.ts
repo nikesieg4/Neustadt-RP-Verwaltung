@@ -51,8 +51,26 @@ export function buildPost(key: string): Record<string, unknown>[] {
       },
     ];
   }
+  if (key.startsWith("bewerbung-panel:")) {
+    const b = BEREICHE.find((x) => x.id === key.slice("bewerbung-panel:".length));
+    if (!b) throw new Error(`Unbekannter Bewerbungsbereich: ${key}`);
+    return [
+      {
+        embeds: [
+          {
+            title: `${b.emoji ?? "📝"} Bewerbung: ${b.name}`,
+            description: `${b.panel_text ?? b.beschreibung ?? ""}\n\nDu bekommst eine Nachricht, sobald deine Bewerbung bearbeitet wurde.`,
+            color: Colors.GREEN,
+            footer: { text: "Neustadt RP • Bewerbungen" },
+          },
+        ],
+        components: [row(button(`bewerbung:start:${b.id}`, "Jetzt bewerben", ButtonStyle.SUCCESS, b.emoji ?? "📝"))],
+      },
+    ];
+  }
   if (key === "bewerbung-panel") {
-    const lines = BEREICHE.map((b) => `${b.emoji ?? "•"} **${b.name}**: ${b.beschreibung ?? ""}`).join("\n");
+    const TEAM_BEREICHE = BEREICHE.filter((b) => !b.eigenes_panel);
+    const lines = TEAM_BEREICHE.map((b) => `${b.emoji ?? "•"} **${b.name}**: ${b.beschreibung ?? ""}`).join("\n");
     return [
       {
         embeds: [
@@ -64,13 +82,13 @@ export function buildPost(key: string): Record<string, unknown>[] {
           },
         ],
         components: [
-          BEREICHE.length === 1
-            ? row(button(`bewerbung:start:${BEREICHE[0].id}`, "Jetzt bewerben", ButtonStyle.SUCCESS, BEREICHE[0].emoji ?? "📝"))
+          TEAM_BEREICHE.length === 1
+            ? row(button(`bewerbung:start:${TEAM_BEREICHE[0].id}`, "Jetzt bewerben", ButtonStyle.SUCCESS, TEAM_BEREICHE[0].emoji ?? "📝"))
             : row({
             type: 3,
             custom_id: "bewerbung:select",
             placeholder: "Bereich auswählen …",
-            options: BEREICHE.slice(0, 25).map((b) => ({
+            options: TEAM_BEREICHE.slice(0, 25).map((b) => ({
               label: b.name,
               value: b.id,
               description: b.beschreibung?.slice(0, 100),

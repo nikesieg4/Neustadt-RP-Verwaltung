@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Bewerbung fürs Serverteam. Discord zeigt je 5 Fragen pro Formular-Teil (15 Fragen = 3 Teile). Jede Frage max. 45 Zeichen. id nicht ändern, wenn schon Bewerbungen existieren. max: maximale Zeichen. optional: true = darf leer bleiben.",
+  "_hinweis": "Bewerbungsbereiche. Discord zeigt je 5 Fragen pro Formular-Teil. Fragen bis 45 Zeichen stehen als Überschrift, längere (bis 145 Zeichen) werden auf Überschrift + Beschreibung verteilt. id nicht ändern, wenn schon Bewerbungen existieren. max: maximale Zeichen. optional: true = darf leer bleiben. eigenes_panel: eigenes /posten-Panel statt im Team-Bewerbungspanel. erklaerung/bestaetigung: werden vor dem Absenden angezeigt und müssen akzeptiert werden. danke: Text nach dem Absenden.",
   "bereiche": [
     {
       "id": "team",
@@ -96,6 +96,80 @@
           "frage": "Möchtest du uns noch etwas sagen?",
           "typ": "lang",
           "max": 500,
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "icrechte",
+      "name": "IC-Rechte",
+      "emoji": "🎮",
+      "beschreibung": "Bewerbung für Ingame-Rechte (Admin-/Moderationsrechte im Spiel).",
+      "eigenes_panel": true,
+      "panel_text": "Du möchtest **Ingame-Rechte** auf Neustadt RP erhalten? Klick unten auf den Knopf und beantworte die Fragen ehrlich und ausführlich.\n\nIngame-Rechte setzen besonderes Vertrauen voraus und dürfen ausschließlich für dienstliche Zwecke verwendet werden.",
+      "erklaerung": "Mit dem Absenden dieser Bewerbung bestätige ich, dass alle meine Antworten wahrheitsgemäß sind. Mir ist bewusst, dass Ingame-Rechte ein besonderes Vertrauen voraussetzen und ausschließlich für dienstliche Zwecke verwendet werden dürfen.",
+      "bestaetigung": "Ich akzeptiere, dass ein Missbrauch meiner Rechte zum Entzug dieser Rechte und gegebenenfalls zu weiteren teaminternen Konsequenzen führen kann.",
+      "danke": "Wir haben deine Bewerbung erhalten und werden uns schnellstmöglich bei dir melden.",
+      "fragen": [
+        {
+          "id": "q17",
+          "frage": "Du bemerkst, dass ein anderer Supporter eine administrative Maßnahme falsch durchführt. Was unternimmst du?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q18",
+          "frage": "Du erhältst eine Anweisung von einem höherrangigen Teammitglied, die deiner Meinung nach nicht regelkonform ist. Wie reagierst du?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q19",
+          "frage": "Warum sollten Ingame-Rechte niemals für private Zwecke verwendet werden?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q20",
+          "frage": "Welche Konsequenzen sollte deiner Meinung nach ein Missbrauch von Ingame-Rechten haben?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q21",
+          "frage": "Warum ist es wichtig, administrative Aktionen nachvollziehbar und transparent durchzuführen?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q22",
+          "frage": "Wie gehst du damit um, wenn du Rechte besitzt, die du noch nicht vollständig beherrschst?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q23",
+          "frage": "Was unterscheidet dich von anderen Bewerbern?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q24",
+          "frage": "Bist du bereit, die Verantwortung für deine Ingame-Rechte vollständig zu übernehmen?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q25",
+          "frage": "Was würdest du tun, wenn dir deine Ingame-Rechte entzogen werden?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "q26",
+          "frage": "Möchtest du uns noch etwas mitteilen, das für deine Bewerbung relevant sein könnte?",
+          "typ": "lang",
+          "max": 1000,
           "optional": true
         }
       ]

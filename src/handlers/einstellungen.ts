@@ -8,6 +8,7 @@ const SUB_TO_KEY: Record<string, ConfigKey> = {
   "ticket-kategorie": "ticket_kategorie",
   "log-kanal": "log_kanal",
   "bewerbungs-kanal": "bewerbung_kanal",
+  "bewerbungs-log-kanal": "bewerbung_log_kanal",
   "rp-kanal": "rp_kanal",
   "rp-ping-rolle": "rp_ping_rolle",
   "server-code": "server_code",
@@ -34,7 +35,7 @@ export async function handleEinstellungen(env: Env, i: Interaction): Promise<Res
     const lines = Object.entries(CONFIG_KEYS).map(([k, label]) =>
       `**${label}**\n${k === "server_code" ? `\`${serverCode(env, cfg)}\`` : fmt(k, cfg[k], guildId)}`,
     );
-    const roles = BEREICHE.map((b) => `${b.emoji ?? ""} ${b.name}: ${fmt("rolle", cfg[`bewerbung_rolle_${b.id}`], guildId)}`);
+    const roles = BEREICHE.map((b) => `${b.emoji ?? ""} ${b.name}: ${fmt("rolle", cfg[`bewerbung_rolle_${b.id}`], guildId)} • Kanal: ${cfg[`bewerbung_kanal_${b.id}`] ? `<#${cfg[`bewerbung_kanal_${b.id}`]}>` : "*Standard*"}`);
     const ping = (id: string) => {
       const v = cfg[`ticket_ping_${id}`];
       if (!v) return "";
@@ -45,11 +46,17 @@ export async function handleEinstellungen(env: Env, i: Interaction): Promise<Res
       embeds: [
         {
           title: "⚙️ Einstellungen – Neustadt RP",
-          description: `${lines.join("\n\n")}\n\n**Ticket-Kategorien und Pings pro Art**\n${cats.join("\n")}\n\n**Rollen bei angenommener Bewerbung**\n${roles.join("\n")}`.slice(0, 4000),
+          description: `${lines.join("\n\n")}\n\n**Ticket-Kategorien und Pings pro Art**\n${cats.join("\n")}\n\n**Bewerbungen: Rolle bei Annahme und Prüf-Kanal**\n${roles.join("\n")}`.slice(0, 4000),
           color: Colors.GREY,
         },
       ],
     });
+  }
+
+  if (sub.name === "bewerbungs-kanal" && opts.bereich) {
+    await setConfig(env, guildId, `bewerbung_kanal_${opts.bereich}`, opts.kanal);
+    const b = BEREICHE.find((x) => x.id === opts.bereich);
+    return reply(`✅ Bewerbungen für **${b?.name ?? opts.bereich}** landen jetzt in <#${opts.kanal}>.`);
   }
 
   if (sub.name === "bewerbungs-rolle") {

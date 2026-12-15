@@ -4,6 +4,7 @@ import {
   type Interaction,
 } from "../discord";
 import { getConfig, isTeam } from "../config";
+import { json, ResponseType } from "../discord";
 import { BEREICHE, findBereich, type Bereich } from "../content";
 import { log } from "./log";
 
@@ -122,11 +123,12 @@ export async function createApplication(
     .bind(input.guildId, input.userId, input.userName, input.source, input.bereich, JSON.stringify(input.answers))
     .first<Application>();
   const cfg = await getConfig(env, input.guildId);
-  if (cfg.bewerbung_kanal) {
+  const kanal = cfg[`bewerbung_kanal_${input.bereich}`] || cfg.bewerbung_kanal;
+  if (kanal) {
     try {
       const parts = answerMessages(app!);
       const firstAnswers = parts.shift() ?? [];
-      const msg = await discord<{ id: string }>(env, "POST", `/channels/${cfg.bewerbung_kanal}/messages`, {
+      const msg = await discord<{ id: string }>(env, "POST", `/channels/${kanal}/messages`, {
         allowed_mentions: { parse: [] },
         embeds: [reviewEmbed(app!), ...firstAnswers].slice(0, 10),
         components: [
@@ -137,10 +139,10 @@ export async function createApplication(
         ],
       });
       for (const embeds of parts) {
-        await discord(env, "POST", `/channels/${cfg.bewerbung_kanal}/messages`, { allowed_mentions: { parse: [] }, embeds });
+        await discord(env, "POST", `/channels/${kanal}/messages`, { allowed_mentions: { parse: [] }, embeds });
       }
       await env.DB.prepare("UPDATE applications SET review_channel_id = ?, review_message_id = ? WHERE id = ?")
-        .bind(cfg.bewerbung_kanal, msg.id, app!.id)
+        .bind(kanal, msg.id, app!.id)
         .run();
     } catch (err) {
       console.error("Bewerbung konnte nicht gepostet werden", err);
@@ -154,7 +156,7 @@ export async function showApplicationForm(env: Env, i: Interaction, bereichId: s
   const b = findBereich(bereichId);
   if (!b) return reply("❌ Diesen Bewerbungsbereich gibt es nicht.");
   const cfg = await getConfig(env, i.guild_id!);
-  if (!cfg.bewerbung_kanal) return reply("⚙️ Bewerbungen sind noch nicht eingerichtet. Bitte melde dich beim Team.");
+  if (!cfg[`bewerbung_kanal_${b.id}`] && !cfg.bewerbung_kanal) return reply("⚙️ Bewerbungen sind noch nicht eingerichtet. Bitte melde dich beim Team.");
   if ((await openApplicationCount(env, i.guild_id!, userId(i), b.id)) > 0) {
     return reply(`ℹ️ Du hast schon eine offene Bewerbung für **${b.name}**. Bitte warte auf die Antwort.`);
   }
@@ -165,6 +167,30 @@ export async function showApplicationForm(env: Env, i: Interaction, bereichId: s
     if (!draft || draft.step < step) return reply("⌛ Deine angefangene Bewerbung ist abgelaufen. Bitte starte neu.");
   }
   const fragen = b.fragen.slice(step * PER_PART, step * PER_PART + PER_PART);
+  const title = (total > 1 ? `${b.name} – Teil ${step + 1} von ${total}` : `Bewerbung: ${b.name}`).slice(0, 45);
+  if (fragen.some((f) => f.frage.length > 45)) {
+    // Lange Fragen: Label-Komponente mit Überschrift + Beschreibung
+    return json({
+      type: ResponseType.MODAL,
+      data: {
+        custom_id: `bewerbung:modal:${b.id}:${step}`,
+        title,
+        components: fragen.map((f, n) => {
+          const nr = step * PER_PART + n + 1;
+          const [label, description] = splitFrage(f.frage, nr);
+          return {
+            type: 18,
+            label,
+            ...(description ? { description } : {}),
+            component: {
+              type: 4, custom_id: f.id, style: f.typ === "kurz" ? 1 : 2, required: !f.optional,
+              max_length: Math.min(f.max ?? (f.typ === "kurz" ? 200 : 1000), 4000),
+            },
+          };
+        }),
+      },
+    });
+  }
   return modal(
     `bewerbung:modal:${b.id}:${step}`,
     total > 1 ? `${b.name} – Teil ${step + 1} von ${total}` : `Bewerbung: ${b.name}`,
@@ -176,6 +202,15 @@ export async function showApplicationForm(env: Env, i: Interaction, bereichId: s
       max_length: Math.min(f.max ?? (f.typ === "kurz" ? 200 : 1000), 4000),
     })),
   );
+}
+
+/** Frage auf Überschrift (max. 45) und Beschreibung (max. 100) verteilen. */
+function splitFrage(frage: string, nr: number): [string, string | undefined] {
+  if (frage.length <= 45) return [frage, undefined];
+  if (frage.length <= 100) return [`Frage ${nr}`, frage];
+  let cut = frage.lastIndexOf(" ", 44);
+  if (cut < 20) cut = 44;
+  return [`${frage.slice(0, cut)} …`.slice(0, 45), `… ${frage.slice(cut).trim()}`.slice(0, 100)];
 }
 
 async function getDraft(env: Env, i: Interaction, bereich: string) {
@@ -201,18 +236,46 @@ export async function submitApplicationModal(env: Env, ctx: ExecutionContext, i:
   }
   Object.assign(answers, values);
 
-  if (step + 1 < total) {
+  if (step + 1 < total || (b.erklaerung || b.bestaetigung)) {
     await env.DB.prepare(
       "INSERT INTO application_drafts (guild_id, user_id, position, answers, step, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(guild_id, user_id, position) DO UPDATE SET answers = excluded.answers, step = excluded.step, updated_at = excluded.updated_at",
     )
       .bind(i.guild_id, userId(i), b.id, JSON.stringify(answers), step + 1)
       .run();
+    if (step + 1 >= total) return erklaerungMessage(b);
     return reply({
       content: `✅ Teil ${step + 1} von ${total} gespeichert. Klick auf **Weiter**, um fortzufahren.`,
       components: [row(button(`bewerbung:weiter:${b.id}:${step + 1}`, `Weiter zu Teil ${step + 2}`, ButtonStyle.PRIMARY, "➡️"))],
     });
   }
 
+  return finishApplication(env, ctx, i, b, answers);
+}
+
+/** Abschlusserklärung mit Knopf zum Akzeptieren. */
+function erklaerungMessage(b: Bereich): Response {
+  return reply({
+    embeds: [
+      {
+        title: "📜 Abschließende Erklärung",
+        description: `${b.erklaerung ?? ""}\n\n☑️ **${b.bestaetigung ?? "Ich bestätige meine Angaben."}**\n\nKlick auf **Ich akzeptiere**, um deine Bewerbung abzusenden.`,
+        color: Colors.ORANGE,
+      },
+    ],
+    components: [row(button(`bewerbung:akzept:${b.id}`, "Ich akzeptiere & absenden", ButtonStyle.SUCCESS, "✅"))],
+  });
+}
+
+/** Knopf "Ich akzeptiere" → Bewerbung aus dem Entwurf absenden. */
+export async function acceptDeclaration(env: Env, ctx: ExecutionContext, i: Interaction, bereichId: string): Promise<Response> {
+  const b = findBereich(bereichId);
+  if (!b) return reply("❌ Diesen Bewerbungsbereich gibt es nicht mehr.");
+  const draft = await getDraft(env, i, b.id);
+  if (!draft || draft.step < partCount(b)) return reply("⌛ Deine angefangene Bewerbung ist abgelaufen. Bitte starte neu.");
+  return finishApplication(env, ctx, i, b, JSON.parse(draft.answers));
+}
+
+function finishApplication(env: Env, ctx: ExecutionContext, i: Interaction, b: Bereich, answers: Record<string, string>): Response {
   return deferred(env, ctx, i, async () => {
     if ((await openApplicationCount(env, i.guild_id!, userId(i), b.id)) > 0) return `ℹ️ Du hast schon eine offene Bewerbung für **${b.name}**.`;
     const v = validateAnswers(b, answers);
@@ -223,6 +286,7 @@ export async function submitApplicationModal(env: Env, ctx: ExecutionContext, i:
     await env.DB.prepare("DELETE FROM application_drafts WHERE guild_id = ? AND user_id = ? AND position = ?")
       .bind(i.guild_id, userId(i), b.id)
       .run();
+    if (b.danke) return `✅ ${b.danke} (Bewerbung **#${app.id}** für **${b.name}**)`;
     return `✅ Deine Bewerbung **#${app.id}** für **${b.name}** ist eingegangen! Du bekommst eine Nachricht, sobald sie bearbeitet wurde.`;
   });
 }
@@ -294,7 +358,8 @@ export async function decide(
     if (!dmOk) notes.push("⚠️ Bewerber hat DMs geschlossen, keine Nachricht verschickt.");
   }
 
-  await log(env, cfg, {
+  // Eigener Log-Kanal für Bewerbungsentscheidungen (/einstellungen bewerbungs-log-kanal), sonst der normale Log-Kanal
+  await log(env, { ...cfg, log_kanal: cfg.bewerbung_log_kanal || cfg.log_kanal }, {
     title: `📝 Bewerbung #${id} ${status}`,
     description: `${app.user_id ? `<@${app.user_id}>` : app.user_name} • ${b?.name ?? app.position} • von <@${reviewer}>${note ? `\n**Begründung:** ${note}` : ""}`,
     color: status === "angenommen" ? Colors.GREEN : Colors.RED,

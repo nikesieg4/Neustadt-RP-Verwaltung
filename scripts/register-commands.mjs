@@ -17,7 +17,7 @@ if (!token) {
 
 const bereiche = JSON.parse(readFileSync(new URL("content/bewerbung.json", root), "utf8")).bereiche;
 for (const b of bereiche) {
-  for (const f of b.fragen) if (f.frage.length > 45) throw new Error(`Frage zu lang (max. 45 Zeichen): "${f.frage}"`);
+  for (const f of b.fragen) if (f.frage.length > 145) throw new Error(`Frage zu lang (max. 145 Zeichen): "${f.frage}"`);
 }
 const ticketArten = JSON.parse(readFileSync(new URL("content/tickets.json", root), "utf8")).arten;
 const ticketChoices = ticketArten.slice(0, 25).map((t) => ({ name: t.name, value: t.id }));

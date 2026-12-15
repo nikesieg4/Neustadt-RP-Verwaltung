@@ -28,6 +28,14 @@ export interface Bereich {
   name: string;
   emoji?: string;
   beschreibung?: string;
+  /** eigenes Panel (/posten) statt im Team-Bewerbungspanel */
+  eigenes_panel?: boolean;
+  panel_text?: string;
+  /** Abschlusserklärung, die vor dem Absenden akzeptiert werden muss */
+  erklaerung?: string;
+  bestaetigung?: string;
+  /** Text nach dem Absenden */
+  danke?: string;
   fragen: Frage[];
 }
 export interface TicketArt {
