@@ -5,6 +5,12 @@ import {
 import { getConfig, isTeam, setConfig } from "../config";
 import { log } from "./log";
 
+/** Schicht-Logs (Start/Ende) in den eigenen Kanal (/einstellungen schicht-log-kanal); ohne Kanal kein Log. */
+function schichtLog(env: Env, cfg: Record<string, string>, embed: Record<string, unknown>) {
+  if (!cfg.schicht_log_kanal) return Promise.resolve();
+  return log(env, { ...cfg, log_kanal: cfg.schicht_log_kanal }, { footer: { text: "Neustadt RP • Schichten" }, ...embed });
+}
+
 // ---------- Zeit-Helfer (Woche = Montag 00:00 bis Montag 00:00, deutsche Zeit) ----------
 
 const TZ = "Europe/Berlin";
@@ -309,6 +315,11 @@ export async function handleSchichtButton(env: Env, ctx: ExecutionContext, i: In
       .bind(guildId, uid, displayName(i), now)
       .run();
     msg = `🟢 Schicht gestartet um <t:${Math.floor(now / 1000)}:t>. Guten Dienst!`;
+    ctx.waitUntil(schichtLog(env, cfg, {
+      title: "🟢 Schicht gestartet",
+      description: `<@${uid}> hat seine Schicht gestartet.\n🕒 <t:${Math.floor(now / 1000)}:f>`,
+      color: Colors.GREEN,
+    }));
   } else if (action === "pause") {
     if (!shift) return reply("ℹ️ Du hast gerade keine Schicht. Starte zuerst eine.");
     if (shift.status === "aktiv") {
@@ -324,6 +335,11 @@ export async function handleSchichtButton(env: Env, ctx: ExecutionContext, i: In
   } else {
     if (!shift) return reply("ℹ️ Du hast gerade keine Schicht.");
     const final = await endShift(env, shift, now, uid);
+    ctx.waitUntil(schichtLog(env, cfg, {
+      title: "🔴 Schicht beendet",
+      description: `<@${uid}> hat seine Schicht beendet.\n🕒 <t:${Math.floor(shift.started_at / 1000)}:t> – <t:${Math.floor(now / 1000)}:t> • Dauer: **${fmtDuration(final)}**`,
+      color: Colors.RED,
+    }));
     msg = `🔴 Schicht beendet. Dauer: **${fmtDuration(final)}**.\n\n${await viewText(env, guildId, uid, cfg, false, myRoles)}`;
   }
   ctx.waitUntil(updateLeaderboard(env, guildId, cfg));
@@ -440,11 +456,12 @@ export async function schichtCommand(env: Env, ctx: ExecutionContext, i: Interac
     if (!shift) return reply(`ℹ️ <@${opts.nutzer}> ist gerade nicht im Dienst.`);
     const dur = await endShift(env, shift, Date.now(), userId(i));
     ctx.waitUntil(updateLeaderboard(env, guildId, cfg));
-    ctx.waitUntil(log(env, cfg, {
+    const zwang = {
       title: "⏱️ Schicht zwangsbeendet",
       description: `<@${opts.nutzer}> (${fmtDuration(dur)}) von <@${userId(i)}>`,
       color: Colors.ORANGE,
-    }));
+    };
+    ctx.waitUntil(cfg.schicht_log_kanal ? schichtLog(env, cfg, zwang) : log(env, cfg, zwang));
     return reply(`🔴 Schicht von <@${opts.nutzer}> beendet (${fmtDuration(dur)}).`);
   }
 

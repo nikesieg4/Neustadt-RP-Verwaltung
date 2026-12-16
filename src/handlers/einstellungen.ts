@@ -13,6 +13,7 @@ const SUB_TO_KEY: Record<string, ConfigKey> = {
   "rp-ping-rolle": "rp_ping_rolle",
   "server-code": "server_code",
   "schicht-rolle": "schicht_rolle",
+  "schicht-log-kanal": "schicht_log_kanal",
   "uprank-kanal": "uprank_kanal",
   "spielerlog-kanal": "spielerlog_kanal",
   "teamzaehler-kanal": "teamzaehler_kanal",
