@@ -317,7 +317,7 @@ export async function handleSchichtButton(env: Env, ctx: ExecutionContext, i: In
     msg = `🟢 Schicht gestartet um <t:${Math.floor(now / 1000)}:t>. Guten Dienst!`;
     ctx.waitUntil(schichtLog(env, cfg, {
       title: "🟢 Schicht gestartet",
-      description: `<@${uid}> hat seine Schicht gestartet.\n🕒 <t:${Math.floor(now / 1000)}:f>`,
+      description: `<@${uid}> hat die Schicht gestartet.\n🕒 <t:${Math.floor(now / 1000)}:f>`,
       color: Colors.GREEN,
     }));
   } else if (action === "pause") {
@@ -337,7 +337,7 @@ export async function handleSchichtButton(env: Env, ctx: ExecutionContext, i: In
     const final = await endShift(env, shift, now, uid);
     ctx.waitUntil(schichtLog(env, cfg, {
       title: "🔴 Schicht beendet",
-      description: `<@${uid}> hat seine Schicht beendet.\n🕒 <t:${Math.floor(shift.started_at / 1000)}:t> – <t:${Math.floor(now / 1000)}:t> • Dauer: **${fmtDuration(final)}**`,
+      description: `<@${uid}> hat die Schicht beendet.\n🕒 <t:${Math.floor(shift.started_at / 1000)}:t> – <t:${Math.floor(now / 1000)}:t> • Dauer: **${fmtDuration(final)}**`,
       color: Colors.RED,
     }));
     msg = `🔴 Schicht beendet. Dauer: **${fmtDuration(final)}**.\n\n${await viewText(env, guildId, uid, cfg, false, myRoles)}`;
