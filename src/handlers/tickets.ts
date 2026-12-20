@@ -1,6 +1,6 @@
 import type { Env } from "../env";
 import {
-  hasPerm, button, ButtonStyle, Colors, deferred, discord, displayName, json, modal, modalValues, Perm, reply, ResponseType, row,
+  hasPerm, DiscordError, button, ButtonStyle, Colors, deferred, discord, displayName, json, modal, modalValues, Perm, reply, ResponseType, row,
   userId, type Interaction,
 } from "../discord";
 import { getConfig, isTeam } from "../config";
@@ -204,8 +204,13 @@ export async function closeTicket(env: Env, ctx: ExecutionContext, i: Interactio
   if (!team && ticket.user_id !== userId(i)) return reply("⛔ Nur der Ersteller oder das Team kann das Ticket schließen.");
 
   return deferred(env, ctx, i, async () => {
+    // Ersteller hat den Server verlassen → Discord meldet 404, das Ticket wird trotzdem geschlossen
+    let weg = false;
     await discord(env, "PUT", `/channels/${ticket.channel_id}/permissions/${ticket.user_id}`, {
       type: 1, allow: (Perm.READ_MESSAGE_HISTORY).toString(), deny: Perm.SEND_MESSAGES.toString(),
+    }).catch((err) => {
+      if (err instanceof DiscordError && err.status === 404) weg = true;
+      else throw err;
     });
     await env.DB.prepare("UPDATE tickets SET status = 'geschlossen', closed_at = datetime('now'), closed_by = ? WHERE id = ?")
       .bind(userId(i), ticket.id)
@@ -220,7 +225,7 @@ export async function closeTicket(env: Env, ctx: ExecutionContext, i: Interactio
       embeds: [
         {
           title: "🔒 Ticket geschlossen",
-          description: `Geschlossen von <@${userId(i)}>. Der Ersteller kann nicht mehr schreiben.\nDas Team kann das Ticket wieder öffnen oder löschen (mit Protokoll im Log-Kanal).`,
+          description: `Geschlossen von <@${userId(i)}>. ${weg ? "Der Ersteller ist nicht mehr auf dem Server." : "Der Ersteller kann nicht mehr schreiben."}\nDas Team kann das Ticket wieder öffnen oder löschen (mit Protokoll im Log-Kanal).`,
           color: Colors.ORANGE,
         },
       ],
@@ -241,7 +246,9 @@ export async function reopenTicket(env: Env, ctx: ExecutionContext, i: Interacti
   if (!isTicketStaff(i, cfg, ticket.category)) return reply("⛔ Für diese Ticket-Art bist du nicht zuständig.");
   if (ticket.status === "offen") return reply("ℹ️ Das Ticket ist schon offen.");
   return deferred(env, ctx, i, async () => {
-    await discord(env, "PUT", `/channels/${ticket.channel_id}/permissions/${ticket.user_id}`, { type: 1, allow: USER_ALLOW.toString() });
+    await discord(env, "PUT", `/channels/${ticket.channel_id}/permissions/${ticket.user_id}`, { type: 1, allow: USER_ALLOW.toString() }).catch((err) => {
+      if (!(err instanceof DiscordError && err.status === 404)) throw err; // Ersteller nicht mehr auf dem Server
+    });
     await env.DB.prepare("UPDATE tickets SET status = 'offen', closed_at = NULL, closed_by = NULL WHERE id = ?").bind(ticket.id).run();
     await discord(env, "PATCH", `/channels/${ticket.channel_id}`, { name: channelName(ticket.category, ticket.id, ticket.user_name ?? "") }).catch(() => {});
     return {
