@@ -48,6 +48,13 @@ export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interactio
     const myTop = Math.max(0, ...(i.member?.roles ?? []).map((r) => pos.get(r)?.position ?? 0));
     const guild = await discord<{ owner_id: string }>(env, "GET", `/guilds/${guildId}`);
     const isOwner = guild.owner_id === userId(i);
+    // Nur Personen, deren höchste Rolle (ohne Warn-Rollen) unter der eigenen liegt
+    if (!isOwner && !hasPerm(i, Perm.ADMINISTRATOR)) {
+      const levels = warnRoles(env);
+      const member = await discord<{ roles: string[] }>(env, "GET", `/guilds/${guildId}/members/${target}`);
+      const theirTop = Math.max(0, ...member.roles.filter((r) => !levels.includes(r)).map((r) => pos.get(r)?.position ?? 0));
+      if (theirTop >= myTop) return `⛔ Du kannst nur Personen ${typ === "uprank" ? "befördern" : "zurückstufen"}, deren höchste Rolle unter deiner liegt.`;
+    }
     for (const r of [...add, ...remove]) {
       const role = pos.get(r);
       if (!role) return `❌ Rolle ${mention(r)} gibt es nicht.`;

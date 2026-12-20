@@ -45,10 +45,13 @@ export default {
       body,
     );
     if (!valid) return new Response("Ungültige Signatur", { status: 401 });
+    // Alte (abgefangene) Anfragen nicht erneut annehmen
+    const ts = Number(req.headers.get("x-signature-timestamp"));
+    if (!Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > 300) return new Response("Anfrage zu alt", { status: 401 });
 
     const i = JSON.parse(body) as Interaction;
     if (i.type === InteractionType.PING) return json({ type: ResponseType.PONG });
-    if (!i.guild_id) return reply("Dieser Bot funktioniert nur auf dem Neustadt-RP-Server.");
+    if (!i.guild_id || i.guild_id !== env.DISCORD_GUILD_ID) return reply("Dieser Bot funktioniert nur auf dem Neustadt-RP-Server.");
 
     try {
       const abgelehnt = await checkRolle(env, i);

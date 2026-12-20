@@ -1,6 +1,6 @@
 import type { Env } from "../env";
 import {
-  button, ButtonStyle, Colors, deferred, discord, displayName, modal, modalValues, reply, row, sendDM, userId,
+  button, ButtonStyle, Colors, deferred, discord, displayName, hasPerm, modal, modalValues, Perm, reply, row, sendDM, userId,
   type Interaction,
 } from "../discord";
 import { getConfig, isTeam } from "../config";
@@ -290,15 +290,39 @@ function finishApplication(env: Env, ctx: ExecutionContext, i: Interaction, b: B
   });
 }
 
+/** Eigene Bewerbungen darf niemand selbst bearbeiten. */
+async function ownApplication(env: Env, i: Interaction, id: number): Promise<boolean> {
+  const row = await env.DB.prepare("SELECT user_id FROM applications WHERE id = ? AND guild_id = ?").bind(id, i.guild_id).first<string>("user_id");
+  return !!row && row === userId(i);
+}
+
 export async function acceptButton(env: Env, ctx: ExecutionContext, i: Interaction, id: number): Promise<Response> {
   const cfg = await getConfig(env, i.guild_id!);
   if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Bewerbungen bearbeiten.");
-  return deferred(env, ctx, i, () => decide(env, i.guild_id!, id, "angenommen", userId(i), null));
+  if (await ownApplication(env, i, id)) return reply("⛔ Deine eigene Bewerbung muss jemand anderes bearbeiten.");
+  return deferred(env, ctx, i, async () => {
+    // Die Rolle, die bei Annahme vergeben wird, muss unter der höchsten Rolle des Prüfers liegen
+    const app = await env.DB.prepare("SELECT position FROM applications WHERE id = ? AND guild_id = ?").bind(id, i.guild_id).first<string>("position");
+    const role = app ? cfg[`bewerbung_rolle_${app}`] : undefined;
+    if (role && !hasPerm(i, Perm.ADMINISTRATOR)) {
+      const [roles, guild] = await Promise.all([
+        discord<{ id: string; position: number }[]>(env, "GET", `/guilds/${i.guild_id}/roles`),
+        discord<{ owner_id: string }>(env, "GET", `/guilds/${i.guild_id}`),
+      ]);
+      const pos = new Map(roles.map((r) => [r.id, r.position]));
+      const myTop = Math.max(0, ...(i.member?.roles ?? []).map((r) => pos.get(r) ?? 0));
+      if (guild.owner_id !== userId(i) && (pos.get(role) ?? 0) >= myTop) {
+        return `⛔ Bei Annahme wird <@&${role}> vergeben. Die Rolle steht gleich hoch oder über deiner höchsten Rolle, deshalb muss jemand Höheres annehmen.`;
+      }
+    }
+    return decide(env, i.guild_id!, id, "angenommen", userId(i), null);
+  });
 }
 
 export async function rejectButton(env: Env, i: Interaction, id: number): Promise<Response> {
   const cfg = await getConfig(env, i.guild_id!);
   if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Bewerbungen bearbeiten.");
+  if (await ownApplication(env, i, id)) return reply("⛔ Deine eigene Bewerbung muss jemand anderes bearbeiten.");
   return modal(`bewerbung:rejectmodal:${id}`, `Bewerbung #${id} ablehnen`, [
     { custom_id: "grund", label: "Begründung (bekommt der Bewerber)", style: 2, required: false, max_length: 1000 },
   ]);
@@ -307,6 +331,7 @@ export async function rejectButton(env: Env, i: Interaction, id: number): Promis
 export async function rejectModal(env: Env, ctx: ExecutionContext, i: Interaction, id: number): Promise<Response> {
   const cfg = await getConfig(env, i.guild_id!);
   if (!isTeam(i, cfg)) return reply("⛔ Nur das Team kann Bewerbungen bearbeiten.");
+  if (await ownApplication(env, i, id)) return reply("⛔ Deine eigene Bewerbung muss jemand anderes bearbeiten.");
   const grund = modalValues(i).grund?.trim() || null;
   return deferred(env, ctx, i, () => decide(env, i.guild_id!, id, "abgelehnt", userId(i), grund));
 }
