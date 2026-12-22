@@ -2,6 +2,7 @@ import type { Env } from "../env";
 import { Colors, deferred, discord, hasPerm, reply, userId, type Interaction } from "../discord";
 import { getConfig } from "../config";
 import { log } from "./log";
+import { allMembers } from "./teamliste";
 
 const DAY = 86_400_000;
 interface Sperre { user_id: string; bis: number | null; grund: string | null; von: string; created_at: number }
@@ -79,10 +80,24 @@ export async function buildSperrListe(env: Env, guildId: string): Promise<Record
   )
     .bind(guildId, now)
     .all<Sperre>();
+  // Auch Personen mit der Sperr-Rolle, die (noch) keinen Eintrag haben, z. B. von Hand vergeben
+  const cfg = await getConfig(env, guildId);
+  const extra: string[] = [];
+  if (cfg.bewerbungssperre_rolle) {
+    const known = new Set(results.map((r) => r.user_id));
+    try {
+      for (const m of await allMembers(env, guildId)) {
+        if (!m.user.bot && m.roles.includes(cfg.bewerbungssperre_rolle) && !known.has(m.user.id)) extra.push(m.user.id);
+      }
+    } catch {
+      /* Mitgliederliste nicht lesbar */
+    }
+  }
   const lines = results.map((s) => {
     const rest = s.bis ? `noch ${Math.max(1, Math.ceil((s.bis - now) / DAY))} Tag${Math.ceil((s.bis - now) / DAY) === 1 ? "" : "e"} (bis <t:${Math.floor(s.bis / 1000)}:d>)` : "unbefristet";
     return `⛔ <@${s.user_id}> – ${rest}${s.grund ? `\n> ${s.grund.replace(/\n/g, " ").slice(0, 150)}` : ""}`;
   });
+  for (const id of extra) lines.push(`⛔ <@${id}> – Sperr-Rolle (ohne Dauer, von Hand vergeben)`);
   let description = lines.length ? "" : "*Aktuell hat niemand eine Bewerbungssperre.* ✅";
   for (const l of lines) {
     if (description.length + l.length > 3900) {
