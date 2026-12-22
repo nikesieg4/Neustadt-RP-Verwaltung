@@ -7,6 +7,7 @@ import { getConfig, isTeam } from "../config";
 import { json, ResponseType } from "../discord";
 import { BEREICHE, findBereich, type Bereich } from "../content";
 import { log } from "./log";
+import { sperreText } from "./bewerbungssperre";
 
 export interface Antwort {
   id: string;
@@ -157,6 +158,8 @@ export async function showApplicationForm(env: Env, i: Interaction, bereichId: s
   if (!b) return reply("❌ Diesen Bewerbungsbereich gibt es nicht.");
   const cfg = await getConfig(env, i.guild_id!);
   if (!cfg[`bewerbung_kanal_${b.id}`] && !cfg.bewerbung_kanal) return reply("⚙️ Bewerbungen sind noch nicht eingerichtet. Bitte melde dich beim Team.");
+  const gesperrt = await sperreText(env, i, cfg);
+  if (gesperrt) return reply(gesperrt);
   if ((await openApplicationCount(env, i.guild_id!, userId(i), b.id)) > 0) {
     return reply(`ℹ️ Du hast schon eine offene Bewerbung für **${b.name}**. Bitte warte auf die Antwort.`);
   }
@@ -276,6 +279,8 @@ export async function acceptDeclaration(env: Env, ctx: ExecutionContext, i: Inte
 
 function finishApplication(env: Env, ctx: ExecutionContext, i: Interaction, b: Bereich, answers: Record<string, string>): Response {
   return deferred(env, ctx, i, async () => {
+    const gesperrt = await sperreText(env, i, await getConfig(env, i.guild_id!));
+    if (gesperrt) return gesperrt;
     if ((await openApplicationCount(env, i.guild_id!, userId(i), b.id)) > 0) return `ℹ️ Du hast schon eine offene Bewerbung für **${b.name}**.`;
     const v = validateAnswers(b, answers);
     if (!v.ok) return `❌ ${v.error}. Bitte starte die Bewerbung neu.`;

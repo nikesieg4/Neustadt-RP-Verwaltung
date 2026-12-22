@@ -4,6 +4,7 @@ import { verifyDiscordRequest } from "./verify";
 import { checkRolle } from "./berechtigungen";
 import { scheduledTeamliste, scheduledTeamZaehler } from "./handlers/teamliste";
 import { scheduledTeamwarnliste } from "./handlers/teamwarnliste";
+import { bewerbungssperreCommand, expireSperren } from "./handlers/bewerbungssperre";
 import { expireWarns, rangCommand } from "./handlers/rang";
 import { processRoleJobs } from "./rolejob";
 import { rolleVergeben } from "./handlers/massenrollen";
@@ -70,7 +71,10 @@ export default {
     if (minute % 10 !== 0) return;
     ctx.waitUntil(scheduledLeaderboards(env));
     // Abgelaufene Warns stündlich prüfen
-    if (minute === 0) ctx.waitUntil(expireWarns(env));
+    if (minute === 0) {
+      ctx.waitUntil(expireWarns(env));
+      ctx.waitUntil(expireSperren(env));
+    }
     // Teamliste und Teamler-Zähler alle 4 Stunden auffrischen
     if (minute === 0 && new Date(_event.scheduledTime).getUTCHours() % 4 === 0) {
       ctx.waitUntil(scheduledTeamliste(env));
@@ -97,6 +101,8 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
       case "bewerbung":
         if (sub === "status") return statusCommand(env, i);
         return showApplicationForm(env, i, i.data.options[0].options?.[0]?.value ?? BEREICHE[0].id);
+      case "bewerbungssperre":
+        return bewerbungssperreCommand(env, ctx, i);
       case "rollevergeben":
         return rolleVergeben(env, ctx, i);
       case "rang":

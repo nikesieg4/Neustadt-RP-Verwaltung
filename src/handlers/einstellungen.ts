@@ -9,6 +9,7 @@ const SUB_TO_KEY: Record<string, ConfigKey> = {
   "log-kanal": "log_kanal",
   "bewerbungs-kanal": "bewerbung_kanal",
   "bewerbungs-log-kanal": "bewerbung_log_kanal",
+  "bewerbungssperre-rolle": "bewerbungssperre_rolle",
   "rp-kanal": "rp_kanal",
   "rp-ping-rolle": "rp_ping_rolle",
   "server-code": "server_code",

@@ -6,6 +6,7 @@ export const CONFIG_KEYS = {
   team_rolle: "Team-Rolle (darf Tickets sehen, Bewerbungen bearbeiten, RP starten)",
   ticket_kategorie: "Standard-Kategorie für Tickets (wenn für eine Ticketart keine eigene gesetzt ist)",
   log_kanal: "Log-Kanal (Ticket-Protokolle, Bewerbungsentscheidungen)",
+  bewerbungssperre_rolle: "Rolle für Bewerbungssperre (blockiert Bewerbungen, wird bei /bewerbungssperre vergeben)",
   bewerbung_log_kanal: "Log-Kanal für angenommene/abgelehnte Bewerbungen (sonst Log-Kanal)",
   bewerbung_kanal: "Kanal, in dem neue Bewerbungen zur Prüfung landen",
   rp_kanal: "Kanal für die RP-Start-Ankündigung",
