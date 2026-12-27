@@ -15,6 +15,7 @@ export const CONFIG_KEYS = {
   uprank_kanal: "Kanal für Uprank-/Downrank-Ankündigungen (sonst der aktuelle Kanal)",
   teamzaehler_kanal: "Kanal, dessen Name die Teamler-Anzahl zeigt (alle 4 Stunden)",
   spielerlog_kanal: "Kanal für Kick-/Bann-Logs der Ingame-Moderation (sonst Log-Kanal)",
+  abmeldung_forum: "Forum für Abmeldungen (Abmelde-Panel)",
   schicht_log_kanal: "Log-Kanal für Schicht-Start und -Ende (leer = keine Schicht-Logs)",
   schicht_rolle: "Rolle, die Schichten erfassen darf (leer = alle)",
   schicht_leaderboard: "Kanal des Schicht-Leaderboards (/schicht leaderboard)",
