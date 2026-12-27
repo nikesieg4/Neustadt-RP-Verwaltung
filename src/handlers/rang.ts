@@ -53,6 +53,14 @@ export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interactio
     const myTop = Math.max(0, ...(i.member?.roles ?? []).map((r) => pos.get(r)?.position ?? 0));
     const guild = await discord<{ owner_id: string }>(env, "GET", `/guilds/${guildId}`);
     const isOwner = guild.owner_id === userId(i);
+    const admin = isOwner || hasPerm(i, Perm.ADMINISTRATOR);
+    if (!admin) {
+      const g = grenzPos(roles);
+      if ([...add, ...remove].some((r) => (pos.get(r)?.position ?? 0) > g)) return GRENZ_TEXT;
+      const m = await discord<{ roles: string[] }>(env, "GET", `/guilds/${guildId}/members/${target}`);
+      const lv = warnRoles(env);
+      if (Math.max(0, ...m.roles.filter((r) => !lv.includes(r)).map((r) => pos.get(r)?.position ?? 0)) > g) return GRENZ_TEXT;
+    }
     // Nur Personen, deren höchste Rolle (ohne Warn-Rollen) unter der eigenen liegt
     if (!isOwner && !hasPerm(i, Perm.ADMINISTRATOR)) {
       const levels = warnRoles(env);
@@ -118,6 +126,11 @@ export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interactio
   });
 }
 
+/** Ränge über dieser Rolle dürfen nur Admins (oder der Owner) vergeben, nehmen oder ändern. */
+const ADMIN_GRENZE = "1579205378543984690";
+const grenzPos = (roles: { id: string; position: number }[]) => roles.find((r) => r.id === ADMIN_GRENZE)?.position ?? Infinity;
+const GRENZ_TEXT = `⛔ Ränge über ${mention(ADMIN_GRENZE)} können nur Personen mit Administrator-Rechten ändern.`;
+
 /** /rang einstellen: Team-Rolle + Rang vergeben, Akte anlegen */
 async function einstellen(env: Env, ctx: ExecutionContext, i: Interaction, opts: Record<string, any>): Promise<Response> {
   const guildId = i.guild_id!;
@@ -142,6 +155,7 @@ async function einstellen(env: Env, ctx: ExecutionContext, i: Interaction, opts:
     if (!role || role.managed || rang === guildId) return `❌ ${mention(rang)} kann nicht vergeben werden.`;
     if (!boss && role.position >= myTop) return `⛔ ${mention(rang)} steht gleich hoch oder über deiner höchsten Rolle.`;
     if (!boss && theirTop >= myTop) return "⛔ Diese Person steht gleich hoch oder über dir.";
+    if (!boss && (role.position > grenzPos(roles) || theirTop > grenzPos(roles))) return GRENZ_TEXT;
     const reason = `Einstellung von ${userId(i)}${grund ? `: ${grund}` : ""}`.slice(0, 400);
     const failed: string[] = [];
     for (const r of [...new Set([cfg.team_rolle, rang])]) {
@@ -263,6 +277,7 @@ async function teamkick(env: Env, ctx: ExecutionContext, i: Interaction, opts: R
     if (guild.owner_id !== userId(i) && !hasPerm(i, Perm.ADMINISTRATOR) && top(member.roles) >= top(i.member?.roles ?? [])) {
       return "⛔ Du kannst nur Personen aus dem Team entfernen, deren höchste Rolle unter deiner liegt.";
     }
+    if (guild.owner_id !== userId(i) && !hasPerm(i, Perm.ADMINISTRATOR) && top(member.roles) > grenzPos(roles)) return GRENZ_TEXT;
     const teamPos = cfg.team_rolle ? pos.get(cfg.team_rolle) : undefined;
     if (teamPos === undefined) return "⚙️ Keine Team-Rolle eingestellt (`/einstellungen team-rolle`).";
     const managed = new Set(roles.filter((r) => r.managed).map((r) => r.id));
@@ -324,6 +339,7 @@ async function zusatzrolle(env: Env, ctx: ExecutionContext, i: Interaction, opts
     if (guild.owner_id !== userId(i) && !hasPerm(i, Perm.ADMINISTRATOR) && role.position >= myTop) {
       return `⛔ ${mention(rolle)} steht gleich hoch oder über deiner höchsten Rolle.`;
     }
+    if (guild.owner_id !== userId(i) && !hasPerm(i, Perm.ADMINISTRATOR) && role.position > grenzPos(roles)) return GRENZ_TEXT;
     const reason = `Zusatzrolle ${entfernen ? "entfernt" : "vergeben"} von ${userId(i)}${grund ? `: ${grund}` : ""}`.slice(0, 400);
     try {
       await discord(env, entfernen ? "DELETE" : "PUT", `/guilds/${guildId}/members/${target}/roles/${rolle}`, undefined, reason);
