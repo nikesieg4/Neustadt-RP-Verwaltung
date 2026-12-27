@@ -85,7 +85,7 @@ export async function akteEintrag(env: Env, guildId: string, uid: string, embed:
     await discord(env, "PATCH", `/channels/${akte.thread_id}`, { archived: false }).catch(() => {});
     await discord(env, "POST", `/channels/${akte.thread_id}/messages`, {
       allowed_mentions: { parse: [] },
-      embeds: [{ ...embed, timestamp: new Date().toISOString() }],
+      embeds: [{ ...embed, timestamp: (embed.timestamp as string | undefined) ?? new Date().toISOString() }],
     });
     const cfg = await getConfig(env, guildId);
     const k = await kopf(env, guildId, uid, akte, cfg);

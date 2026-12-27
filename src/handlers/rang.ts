@@ -30,6 +30,7 @@ export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interactio
   if (sub.name === "zusatzrolle") return zusatzrolle(env, ctx, i, opts);
   if (sub.name === "teamkick") return teamkick(env, ctx, i, opts);
   if (sub.name === "einstellen") return einstellen(env, ctx, i, opts);
+  if (sub.name === "nachtragen") return nachtragen(env, ctx, i, opts);
   if (sub.name === "akte") return akteLink(env, ctx, i, opts.nutzer);
 
   const typ = sub.name === "downrank" ? "downrank" : "uprank";
@@ -174,6 +175,62 @@ async function einstellen(env: Env, ctx: ExecutionContext, i: Interaction, opts:
   });
 }
 
+const NACHTRAG_ARTEN: Record<string, string> = {
+  einstellung: "🎉 Einstellung", uprank: "📈 Uprank", downrank: "📉 Downrank", warn: "⚠️ Teamwarn",
+  unwarn: "✅ Warn entfernt", teamkick: "🚪 Teamkick", sonstiges: "📝 Sonstiges",
+};
+
+/** TT.MM.JJJJ (oder TT.MM.JJ) → Zeitstempel 12:00 Uhr; undefined bei Fehler */
+function parseDatum(s: string): number | undefined {
+  const m = s.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);
+  if (!m) return undefined;
+  const jahr = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  const t = Date.UTC(jahr, Number(m[2]) - 1, Number(m[1]), 11);
+  const d = new Date(t);
+  if (d.getUTCDate() !== Number(m[1]) || d.getUTCMonth() !== Number(m[2]) - 1) return undefined;
+  return t;
+}
+
+/** /rang nachtragen: älteren Vorgang in die Personalakte eintragen, ohne Rollen zu ändern */
+async function nachtragen(env: Env, ctx: ExecutionContext, i: Interaction, opts: Record<string, any>): Promise<Response> {
+  const guildId = i.guild_id!;
+  const target: string = opts.nutzer;
+  const art: string = opts.art;
+  const rang: string | undefined = opts.rang;
+  const grund: string | undefined = opts.grund;
+  if (!NACHTRAG_ARTEN[art]) return reply("❌ Unbekannte Art.");
+  const datum = parseDatum(String(opts.datum ?? ""));
+  if (!datum) return reply("❌ Datum bitte als TT.MM.JJJJ angeben, z. B. 03.11.2026.");
+  if (datum > Date.now() + 86_400_000) return reply("❌ Das Datum liegt in der Zukunft.");
+  const cfg = await getConfig(env, guildId);
+  if (!cfg.personalakten_forum) return reply("⚙️ Personalakten sind noch nicht eingerichtet (`/einstellungen personalakten-forum`).");
+  return deferred(env, ctx, i, async () => {
+    await env.DB.prepare(
+      "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, hinzugefuegt, entfernt, grund, von, created_at) VALUES (?, ?, 'nachtrag', ?, ?, '[]', '[]', ?, ?, ?)",
+    )
+      .bind(guildId, target, art, rang ?? null, grund ?? null, userId(i), datum)
+      .run();
+    const embed = {
+      title: `🗂️┃Nachtrag: ${NACHTRAG_ARTEN[art]}`,
+      description: `Nachträglich eingetragen für <@${target}>.`,
+      color: Colors.GREY,
+      fields: [
+        { name: "Datum", value: `<t:${Math.floor(datum / 1000)}:D>`, inline: true },
+        ...(rang ? [{ name: "Rang", value: mention(rang), inline: true }] : []),
+        { name: "Eingetragen von", value: `<@${userId(i)}>`, inline: true },
+        ...(grund ? [{ name: "Grund / Notiz", value: grund.slice(0, 1024), inline: false }] : []),
+      ],
+      footer: { text: "Neustadt RP • Nachtrag (keine Rollen geändert)" },
+      timestamp: new Date(datum).toISOString(),
+    };
+    const einstellung = art === "einstellung";
+    await akteEintrag(env, guildId, target, embed, { seit: datum, neuSeit: einstellung });
+    ctx.waitUntil(log(env, cfg, { ...embed, title: `${embed.title} (Log)` }));
+    const akte = await env.DB.prepare("SELECT thread_id FROM personal_files WHERE guild_id = ? AND user_id = ?").bind(guildId, target).first<string>("thread_id");
+    return `✅ ${NACHTRAG_ARTEN[art]} vom <t:${Math.floor(datum / 1000)}:D> für <@${target}> nachgetragen${akte ? ` in <#${akte}>` : ""}. Rollen wurden nicht geändert.`;
+  });
+}
+
 /** /rang akte: Link zur Personalakte (legt sie an, falls nötig) */
 async function akteLink(env: Env, ctx: ExecutionContext, i: Interaction, target: string): Promise<Response> {
   const cfg = await getConfig(env, i.guild_id!);
@@ -304,6 +361,9 @@ async function verlauf(env: Env, guildId: string, target: string): Promise<Respo
     ].filter(Boolean).join(" ");
     if (r.typ === "warn" || r.typ === "unwarn") {
       return `${r.typ === "warn" ? "⚠️" : "✅"} <t:${Math.floor(r.created_at / 1000)}:d> ${r.typ === "warn" ? "Warn" : "Warn entfernt"}: ${r.vorher ? mention(r.vorher) : "–"} ➜ ${r.nachher ? mention(r.nachher) : "–"} • von <@${r.von}>${r.grund ? `\n  *${r.grund.slice(0, 100)}*` : ""}`;
+    }
+    if (r.typ === "nachtrag") {
+      return `🗂️ <t:${Math.floor(r.created_at / 1000)}:d> Nachtrag: ${NACHTRAG_ARTEN[r.vorher ?? ""] ?? r.vorher}${r.nachher ? ` ${mention(r.nachher)}` : ""}${r.grund ? ` – ${r.grund.slice(0, 80)}` : ""} • von <@${r.von}>`;
     }
     if (r.typ === "einstellung") {
       return `🎉 <t:${Math.floor(r.created_at / 1000)}:d> Eingestellt als ${r.nachher ? mention(r.nachher) : "–"} • von <@${r.von}>`;

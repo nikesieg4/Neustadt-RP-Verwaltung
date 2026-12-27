@@ -3,8 +3,8 @@ import { button, ButtonStyle, Colors, json, reply, ResponseType, row, type Inter
 import { checkRolle } from "../berechtigungen";
 import { rangCommand } from "./rang";
 
-type Aktion = "einstellen" | "uprank" | "downrank" | "warn" | "unwarn" | "teamkick";
-const AKTIONEN: Aktion[] = ["einstellen", "uprank", "downrank", "warn", "unwarn", "teamkick"];
+type Aktion = "nachtragen" | "einstellen" | "uprank" | "downrank" | "warn" | "unwarn" | "teamkick";
+const AKTIONEN: Aktion[] = ["nachtragen", "einstellen", "uprank", "downrank", "warn", "unwarn", "teamkick"];
 
 export function teampanelMessage() {
   return {
@@ -18,7 +18,8 @@ export function teampanelMessage() {
           "📉 **Downrank**: Zurückstufen (neuer Rang, optional Rollen entfernen)\n" +
           "⚠️ **Warn**: Teamwarn geben (3. Warn = Teamsperre)\n" +
           "✅ **Unwarn**: Warn entfernen\n" +
-          "🚪 **Teamkick**: Aus dem Team entfernen (alle Teamrollen weg)\n\n" +
+          "🚪 **Teamkick**: Aus dem Team entfernen (alle Teamrollen weg)\n" +
+          "🗂️ **Akte nachtragen**: Älteren Vorgang mit Datum in die Personalakte eintragen (ändert keine Rollen)\n\n" +
           "Alles wird angekündigt, geloggt und in der Personalakte vermerkt.",
         color: Colors.BLUE,
         footer: { text: "Neustadt RP • Teamverwaltung" },
@@ -34,6 +35,7 @@ export function teampanelMessage() {
       row(
         button("teampanel:einstellen", "Einstellen", ButtonStyle.SUCCESS, "🎉"),
         button("teampanel:teamkick", "Teamkick", ButtonStyle.DANGER, "🚪"),
+        button("teampanel:nachtragen", "Akte nachtragen", ButtonStyle.SECONDARY, "🗂️"),
       ),
     ],
   };
@@ -54,7 +56,7 @@ const text = (id: string, t: string, required: boolean, style: 1 | 2 = 1, max = 
 
 function formular(aktion: Aktion) {
   const titel: Record<Aktion, string> = {
-    einstellen: "🎉 Einstellen", uprank: "📈 Uprank", downrank: "📉 Downrank", warn: "⚠️ Teamwarn", unwarn: "✅ Warn entfernen", teamkick: "🚪 Teamkick",
+    nachtragen: "🗂️ Akte nachtragen", einstellen: "🎉 Einstellen", uprank: "📈 Uprank", downrank: "📉 Downrank", warn: "⚠️ Teamwarn", unwarn: "✅ Warn entfernen", teamkick: "🚪 Teamkick",
   };
   let components: unknown[];
   if (aktion === "uprank" || aktion === "downrank") {
@@ -67,6 +69,25 @@ function formular(aktion: Aktion) {
         ? rolle("zusatz", "Zusätzliche Rollen geben (optional)", false, 3)
         : rolle("entfernen", "Weitere Rollen entfernen (optional)", false, 3),
       text("grund", "Grund (optional)", false, 2),
+    ];
+  } else if (aktion === "nachtragen") {
+    components = [
+      nutzer(),
+      label("Was wird nachgetragen?", {
+        type: 3, custom_id: "art", required: true, min_values: 1, max_values: 1,
+        options: [
+          { label: "Einstellung", value: "einstellung", emoji: { name: "🎉" } },
+          { label: "Uprank", value: "uprank", emoji: { name: "📈" } },
+          { label: "Downrank", value: "downrank", emoji: { name: "📉" } },
+          { label: "Teamwarn", value: "warn", emoji: { name: "⚠️" } },
+          { label: "Warn entfernt", value: "unwarn", emoji: { name: "✅" } },
+          { label: "Teamkick", value: "teamkick", emoji: { name: "🚪" } },
+          { label: "Sonstiges", value: "sonstiges", emoji: { name: "📝" } },
+        ],
+      }),
+      text("datum", "Datum (TT.MM.JJJJ)", true, 1, 10, "03.11.2026"),
+      rolle("rang", "Rang (optional)", false),
+      text("grund", "Grund / Notiz (optional)", false, 2),
     ];
   } else if (aktion === "einstellen") {
     components = [nutzer(), rolle("rang", "Start-Rang", true), text("grund", "Notiz (optional)", false, 2)];
@@ -135,6 +156,8 @@ export async function handleTeampanel(env: Env, ctx: ExecutionContext, i: Intera
     const prefix = aktion === "uprank" ? "zusatz" : "entfernen";
     options.push(...opt("nachher", eins(v.nachher)), ...opt("vorher", eins(v.vorher)));
     extra.forEach((r, n) => options.push({ name: `${prefix}${n + 1}`, value: r }));
+  } else if (aktion === "nachtragen") {
+    options.push(...opt("art", eins(v.art)), ...opt("datum", eins(v.datum)?.trim()), ...opt("rang", eins(v.rang)));
   } else if (aktion === "einstellen") {
     options.push(...opt("rang", eins(v.rang)));
   } else if (aktion === "warn") {
