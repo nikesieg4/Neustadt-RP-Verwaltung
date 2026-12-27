@@ -13,7 +13,7 @@ import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./ha
 import { handleApi } from "./api";
 import { handleSpielerlog } from "./handlers/spielerlog";
 import { handleTeampanel } from "./handlers/teampanel";
-import { expireAbmeldungen, handleAbmeldung } from "./handlers/abmeldung";
+import { abmeldungCommand, expireAbmeldungen, handleAbmeldung } from "./handlers/abmeldung";
 import { syncNicknames } from "./handlers/nickname";
 import { handlePosten } from "./handlers/posten";
 import { handleEinstellungen } from "./handlers/einstellungen";
@@ -108,6 +108,8 @@ async function route(env: Env, ctx: ExecutionContext, i: Interaction): Promise<R
         return showApplicationForm(env, i, i.data.options[0].options?.[0]?.value ?? BEREICHE[0].id);
       case "bewerbungssperre":
         return bewerbungssperreCommand(env, ctx, i);
+      case "abmeldung":
+        return abmeldungCommand(env, ctx, i);
       case "rollevergeben":
         return rolleVergeben(env, ctx, i);
       case "rang":

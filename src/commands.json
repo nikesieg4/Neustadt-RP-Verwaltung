@@ -240,5 +240,6 @@
         { "name": "Entfernen", "value": "entfernen" }
       ] }
     ]
-  }
+  },
+  {"name": "abmeldung", "description": "Andere Teammitglieder ab- oder zurückmelden (nur Administratoren).", "default_member_permissions": "8", "dm_permission": false, "options": [{"type": 1, "name": "eintragen", "description": "Meldet eine Person ab (Forum-Beitrag + ABM-Kürzel).", "options": [{"type": 6, "name": "nutzer", "description": "Wer?", "required": true}, {"type": 3, "name": "bis", "description": "Bis einschließlich (TT.MM.JJJJ)", "required": true, "max_length": 10}, {"type": 3, "name": "grund", "description": "Grund", "required": true, "max_length": 500}, {"type": 3, "name": "von", "description": "Von (TT.MM.JJJJ, leer = heute)", "required": false, "max_length": 10}]}, {"type": 1, "name": "beenden", "description": "Beendet die Abmeldung einer Person.", "options": [{"type": 6, "name": "nutzer", "description": "Wer?", "required": true}]}]}
 ]

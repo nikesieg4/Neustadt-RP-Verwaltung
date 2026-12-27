@@ -113,33 +113,7 @@ export async function handleAbmeldung(env: Env, ctx: ExecutionContext, i: Intera
     if (bis < Date.now()) return reply("❌ Das Enddatum liegt in der Vergangenheit.");
     if (bis - von > 366 * 86_400_000) return reply("❌ Eine Abmeldung kann höchstens ein Jahr dauern.");
     const name = displayName(i);
-    return deferred(env, ctx, i, async () => {
-      const offen = await env.DB.prepare("SELECT id FROM absences WHERE guild_id = ? AND user_id = ? AND status = 'aktiv' LIMIT 1")
-        .bind(guildId, userId(i))
-        .first();
-      if (offen) return "ℹ️ Du bist schon abgemeldet. Melde dich zuerst zurück, bevor du eine neue Abmeldung einträgst.";
-      const a = await env.DB.prepare(
-        "INSERT INTO absences (guild_id, user_id, user_name, von, bis, grund, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *",
-      )
-        .bind(guildId, userId(i), name, von, bis, v.grund.trim(), Date.now())
-        .first<Abmeldung>();
-      const thread = await discord<{ id: string; message?: { id: string } }>(env, "POST", `/channels/${cfg.abmeldung_forum}/threads`, {
-        name: `${name} • ${fmtDate(von)} – ${fmtDate(bis)}`.slice(0, 100),
-        message: {
-          embeds: [postEmbed(a!, name)],
-          components: [row(button(`abmeldung:zurueck:${a!.id}`, "Zurückmelden", ButtonStyle.SUCCESS, "✅"))],
-          allowed_mentions: { parse: [] },
-        },
-      });
-      await env.DB.prepare("UPDATE absences SET thread_id = ?, message_id = ? WHERE id = ?")
-        .bind(thread.id, thread.message?.id ?? thread.id, a!.id)
-        .run();
-      if (von <= Date.now()) {
-        await setPrefix(env, guildId, userId(i), "ABM");
-        await env.DB.prepare("UPDATE absences SET nick_gesetzt = 1 WHERE id = ?").bind(a!.id).run();
-      }
-      return `✅ Du bist vom **${fmtDate(von)}** bis **${fmtDate(bis)}** abgemeldet: <#${thread.id}>`;
-    });
+    return deferred(env, ctx, i, () => abmeldungAnlegen(env, cfg, guildId, userId(i), name, von, bis, v.grund.trim()));
   }
 
   if (action === "zurueck") {
@@ -157,6 +131,68 @@ export async function handleAbmeldung(env: Env, ctx: ExecutionContext, i: Intera
   }
 
   return reply("Diese Aktion kenne ich nicht (mehr).");
+}
+
+/** Abmeldung eintragen: DB, Forum-Beitrag, ABM-Kürzel. `durch` = wer sie für jemand anderen einträgt. */
+async function abmeldungAnlegen(
+  env: Env, cfg: Record<string, string>, guildId: string, uid: string, name: string, von: number, bis: number, grund: string, durch?: string,
+): Promise<string> {
+  const selbst = !durch;
+  const offen = await env.DB.prepare("SELECT id FROM absences WHERE guild_id = ? AND user_id = ? AND status = 'aktiv' LIMIT 1").bind(guildId, uid).first();
+  if (offen) return selbst
+    ? "ℹ️ Du bist schon abgemeldet. Melde dich zuerst zurück, bevor du eine neue Abmeldung einträgst."
+    : `ℹ️ <@${uid}> ist schon abgemeldet. Beende die Abmeldung zuerst mit \`/abmeldung beenden\`.`;
+  const a = await env.DB.prepare("INSERT INTO absences (guild_id, user_id, user_name, von, bis, grund, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *")
+    .bind(guildId, uid, name, von, bis, grund, Date.now())
+    .first<Abmeldung>();
+  const thread = await discord<{ id: string; message?: { id: string } }>(env, "POST", `/channels/${cfg.abmeldung_forum}/threads`, {
+    name: `${name} • ${fmtDate(von)} – ${fmtDate(bis)}`.slice(0, 100),
+    message: {
+      ...(durch ? { content: `📝 Eingetragen von <@${durch}>` } : {}),
+      embeds: [postEmbed(a!, name)],
+      components: [row(button(`abmeldung:zurueck:${a!.id}`, "Zurückmelden", ButtonStyle.SUCCESS, "✅"))],
+      allowed_mentions: { parse: [] },
+    },
+  });
+  await env.DB.prepare("UPDATE absences SET thread_id = ?, message_id = ? WHERE id = ?").bind(thread.id, thread.message?.id ?? thread.id, a!.id).run();
+  if (von <= Date.now()) {
+    await setPrefix(env, guildId, uid, "ABM");
+    await env.DB.prepare("UPDATE absences SET nick_gesetzt = 1 WHERE id = ?").bind(a!.id).run();
+  }
+  return selbst
+    ? `✅ Du bist vom **${fmtDate(von)}** bis **${fmtDate(bis)}** abgemeldet: <#${thread.id}>`
+    : `✅ <@${uid}> ist vom **${fmtDate(von)}** bis **${fmtDate(bis)}** abgemeldet: <#${thread.id}>`;
+}
+
+/** /abmeldung eintragen|beenden – nur für Administratoren */
+export async function abmeldungCommand(env: Env, ctx: ExecutionContext, i: Interaction): Promise<Response> {
+  if (!hasPerm(i, Perm.ADMINISTRATOR)) return reply("⛔ Andere abmelden können nur Personen mit Administrator-Rechten.");
+  const guildId = i.guild_id!;
+  const cfg = await getConfig(env, guildId);
+  const sub = i.data!.options![0];
+  const opts = Object.fromEntries((sub.options ?? []).map((o: any) => [o.name, o.value]));
+  const target: string = opts.nutzer;
+  if (sub.name === "beenden") {
+    return deferred(env, ctx, i, async () => {
+      const a = await env.DB.prepare("SELECT * FROM absences WHERE guild_id = ? AND user_id = ? AND status = 'aktiv' ORDER BY id DESC LIMIT 1").bind(guildId, target).first<Abmeldung>();
+      if (!a) return `ℹ️ <@${target}> ist nicht abgemeldet.`;
+      await beenden(env, a, "zurueck");
+      return `✅ Abmeldung von <@${target}> beendet.`;
+    });
+  }
+  if (!cfg.abmeldung_forum) return reply("⚙️ Abmeldungen sind noch nicht eingerichtet (`/einstellungen abmeldung-forum`).");
+  const von = parseDatum(opts.von ?? "", false);
+  const bis = parseDatum(opts.bis ?? "", true);
+  if (von === null) return reply("❌ Das Startdatum verstehe ich nicht. Bitte so: `24.12.2026`.");
+  if (bis === null) return reply("❌ Das Enddatum verstehe ich nicht. Bitte so: `06.01.2027`.");
+  if (bis < von) return reply("❌ Das Enddatum liegt vor dem Startdatum.");
+  if (bis < Date.now()) return reply("❌ Das Enddatum liegt in der Vergangenheit.");
+  if (bis - von > 366 * 86_400_000) return reply("❌ Eine Abmeldung kann höchstens ein Jahr dauern.");
+  const u = i.data?.resolved?.users?.[target];
+  const m = i.data?.resolved?.members?.[target];
+  if (u?.bot) return reply("❌ Bots kann man nicht abmelden.");
+  const name = (m?.nick || u?.global_name || u?.username || "Unbekannt") as string;
+  return deferred(env, ctx, i, () => abmeldungAnlegen(env, cfg, guildId, target, name, von, bis, String(opts.grund).trim(), userId(i)));
 }
 
 /** Cron (stündlich): abgelaufene Abmeldungen beenden. */
