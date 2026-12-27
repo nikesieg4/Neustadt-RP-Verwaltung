@@ -6,10 +6,12 @@ import { allMembers } from "./teamliste";
 /** Team-Kürzel im Nickname: "N | Name" im Team, "ABM | Name" während einer Abmeldung. */
 export type Prefix = "N" | "ABM" | null;
 const PREFIX_RE = /^\s*(N|ABM)\s*\|\s*/i;
+/** Beliebige vorhandene Nametags vorne: "MOD | ", "[SUP] ", "(T) ", "SL ┃ " … (auch mehrere hintereinander) */
+const TAG_RE = /^\s*(?:[^|┃│¦\s][^|┃│¦]{0,9}\s*[|┃│¦]\s*|\[[^\]]{1,10}\]\s*|\([^)]{1,10}\)\s*)+/;
 
 interface Member { nick?: string | null; roles: string[]; user: { id: string; username: string; global_name?: string | null; bot?: boolean } }
 
-export const basisName = (m: Member) => (m.nick || m.user.global_name || m.user.username).replace(PREFIX_RE, "").trim() || m.user.username;
+export const basisName = (m: Member) => (m.nick || m.user.global_name || m.user.username).replace(TAG_RE, "").trim() || m.user.username;
 const wunschNick = (m: Member, p: Prefix) => (p ? `${p} | ${basisName(m)}` : basisName(m)).slice(0, 32);
 
 async function anwenden(env: Env, guildId: string, m: Member, p: Prefix): Promise<boolean> {
