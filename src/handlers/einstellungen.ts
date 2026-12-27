@@ -2,6 +2,7 @@ import type { Env } from "../env";
 import { Colors, reply, type Interaction } from "../discord";
 import { CONFIG_KEYS, getConfig, serverCode, setConfig, type ConfigKey } from "../config";
 import { BEREICHE, TICKET_ARTEN } from "../content";
+import { applyTicketZugriff, artRollen, staffRoles } from "./tickets";
 
 const SUB_TO_KEY: Record<string, ConfigKey> = {
   "team-rolle": "team_rolle",
@@ -43,7 +44,11 @@ export async function handleEinstellungen(env: Env, i: Interaction): Promise<Res
       if (!v) return "";
       return v === "-" ? " • 🔕 kein Ping" : ` • 🔔 ${v.split(",").map((r) => fmt("rolle", r, guildId)).join(" ")}`;
     };
-    const cats = TICKET_ARTEN.map((t) => `${t.emoji ?? ""} ${t.name}: ${cfg[`ticket_kategorie_${t.id}`] ? `<#${cfg[`ticket_kategorie_${t.id}`]}>` : "*Standard*"}${ping(t.id)}`);
+    const zugriff = (id: string) => {
+      const r = artRollen(cfg, id);
+      return ` • 👥 ${r.length ? r.map((x) => fmt("rolle", x, guildId)).join(" ") : "Team"}`;
+    };
+    const cats = TICKET_ARTEN.map((t) => `${t.emoji ?? ""} ${t.name}: ${cfg[`ticket_kategorie_${t.id}`] ? `<#${cfg[`ticket_kategorie_${t.id}`]}>` : "*Standard*"}${zugriff(t.id)}${ping(t.id)}`);
     return reply({
       embeds: [
         {
@@ -71,6 +76,21 @@ export async function handleEinstellungen(env: Env, i: Interaction): Promise<Res
     await setConfig(env, guildId, `bewerbung_rolle_${opts.bereich}`, opts.rolle);
     const b = BEREICHE.find((x) => x.id === opts.bereich);
     return reply(`✅ Wer für **${b?.name ?? opts.bereich}** angenommen wird, bekommt jetzt ${fmt("rolle", opts.rolle, guildId)}.`);
+  }
+
+  if (sub.name === "ticket-zugriff") {
+    const t = TICKET_ARTEN.find((x) => x.id === opts.art);
+    const cfg = await getConfig(env, guildId);
+    const alt = staffRoles(cfg, opts.art);
+    const rollen = [...new Set([opts.rolle1, opts.rolle2, opts.rolle3, opts.rolle4, opts.rolle5, opts.rolle6, opts.rolle7].filter(Boolean) as string[])];
+    if (opts.standard || !rollen.length) await setConfig(env, guildId, `ticket_rollen_${opts.art}`, null);
+    else await setConfig(env, guildId, `ticket_rollen_${opts.art}`, rollen.join(","));
+    cfg[`ticket_rollen_${opts.art}`] = opts.standard || !rollen.length ? "" : rollen.join(",");
+    if (!cfg[`ticket_rollen_${opts.art}`]) delete cfg[`ticket_rollen_${opts.art}`];
+    const neu = staffRoles(cfg, opts.art);
+    const res = await applyTicketZugriff(env, guildId, opts.art, alt, neu);
+    const wer = artRollen(cfg, opts.art).length ? neu.map((r) => fmt("rolle", r, guildId)).join(", ") : `das ganze Team (${fmt("rolle", cfg.team_rolle, guildId)})`;
+    return reply(`🎫 Tickets der Art **${t?.name ?? opts.art}** sehen und bearbeiten jetzt: ${wer}${opts.standard ? " *(Standard)*" : ""}.${res.total ? `\n${res.ok} von ${res.total} offenen Tickets wurden umgestellt.` : ""}\n*Admins haben immer Zugriff.*`);
   }
 
   if (sub.name === "ticket-ping") {

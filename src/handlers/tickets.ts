@@ -32,17 +32,42 @@ const slug = (s: string) =>
 const channelName = (art: string, id: number, user: string) => `${slug(art).slice(0, 15)}-${pad(id)}-${slug(user)}`;
 
 /** Darf diese Person Tickets der Art bearbeiten? Feste Rollen je Art, sonst das ganze Team. Admins immer. */
+/** Zuständige Rollen einer Ticket-Art: Einstellung (/einstellungen ticket-zugriff), sonst tickets.json. Leer = ganzes Team. */
+export function artRollen(cfg: Record<string, string>, art: string): string[] {
+  const eigen = cfg[`ticket_rollen_${art}`];
+  if (eigen) return eigen.split(",").filter(Boolean);
+  return findTicketArt(art)?.rollen ?? [];
+}
+
 function isTicketStaff(i: Interaction, cfg: Record<string, string>, art: string): boolean {
   if (hasPerm(i, Perm.ADMINISTRATOR)) return true;
-  const rollen = findTicketArt(art)?.rollen;
-  if (rollen?.length) return (i.member?.roles ?? []).some((r) => rollen.includes(r));
+  const rollen = artRollen(cfg, art);
+  if (rollen.length) return (i.member?.roles ?? []).some((r) => rollen.includes(r));
   return isTeam(i, cfg);
 }
 
-function staffRoles(cfg: Record<string, string>, art: string): string[] {
-  const rollen = findTicketArt(art)?.rollen;
-  if (rollen?.length) return rollen;
+export function staffRoles(cfg: Record<string, string>, art: string): string[] {
+  const rollen = artRollen(cfg, art);
+  if (rollen.length) return rollen;
   return cfg.team_rolle ? [cfg.team_rolle] : [];
+}
+
+/** Offene Tickets einer Art auf neue Zuständige umstellen. */
+export async function applyTicketZugriff(env: Env, guildId: string, art: string, alt: string[], neu: string[]) {
+  const { results } = await env.DB.prepare("SELECT channel_id FROM tickets WHERE guild_id = ? AND category = ? AND status != 'geloescht' AND channel_id IS NOT NULL LIMIT 15")
+    .bind(guildId, art)
+    .all<{ channel_id: string }>();
+  let ok = 0;
+  for (const t of results) {
+    try {
+      for (const r of alt.filter((x) => !neu.includes(x))) await discord(env, "DELETE", `/channels/${t.channel_id}/permissions/${r}`).catch(() => {});
+      for (const r of neu) await discord(env, "PUT", `/channels/${t.channel_id}/permissions/${r}`, { type: 0, allow: TEAM_ALLOW.toString() });
+      ok++;
+    } catch {
+      /* Kanal weg */
+    }
+  }
+  return { ok, total: results.length };
 }
 
 async function ticketByChannel(env: Env, channelId?: string) {
