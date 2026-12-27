@@ -3,6 +3,7 @@ import { Colors, deferred, discord, hasPerm, Perm, reply, userId, type Interacti
 import { getConfig } from "../config";
 import { log } from "./log";
 import { akteEintrag, akteHolen } from "./akte";
+import { setPrefix } from "./nickname";
 
 interface Role {
   id: string;
@@ -168,6 +169,7 @@ async function einstellen(env: Env, ctx: ExecutionContext, i: Interaction, opts:
     await discord(env, "POST", `/channels/${channel}/messages`, { content: `<@${target}>`, allowed_mentions: { users: [target] }, embeds: [embed] });
     ctx.waitUntil(log(env, cfg, { ...embed, title: "🎉┃Einstellung (Log)" }));
     ctx.waitUntil(akteEintrag(env, guildId, target, embed, { seit: now, neuSeit: true }));
+    ctx.waitUntil(setPrefix(env, guildId, target, "auto"));
     return `✅ <@${target}> wurde als ${mention(rang)} eingestellt und in <#${channel}> begrüßt.${failed.length ? `\n⚠️ Nicht vergeben: ${list(failed)}` : ""}`;
   });
 }
@@ -237,6 +239,7 @@ async function teamkick(env: Env, ctx: ExecutionContext, i: Interaction, opts: R
     const channel = cfg.uprank_kanal || i.channel_id!;
     await discord(env, "POST", `/channels/${channel}/messages`, { content: `<@${target}>`, allowed_mentions: { users: [target] }, embeds: [embed] });
     ctx.waitUntil(log(env, cfg, { ...embed, title: "🚪┃Teamkick (Log)" }));
+    ctx.waitUntil(setPrefix(env, guildId, target, null));
     ctx.waitUntil(akteEintrag(env, guildId, target, embed));
     return `✅ <@${target}> wurde aus dem Team entfernt und in <#${channel}> angekündigt.${failed.length ? `\n⚠️ Nicht entfernt (Bot-Rolle zu niedrig?): ${list(failed)}` : ""}`;
   });

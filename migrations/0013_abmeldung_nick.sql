@@ -1,0 +1,1 @@
+ALTER TABLE absences ADD COLUMN nick_gesetzt INTEGER NOT NULL DEFAULT 0;

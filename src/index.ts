@@ -14,6 +14,7 @@ import { handleApi } from "./api";
 import { handleSpielerlog } from "./handlers/spielerlog";
 import { handleTeampanel } from "./handlers/teampanel";
 import { expireAbmeldungen, handleAbmeldung } from "./handlers/abmeldung";
+import { syncNicknames } from "./handlers/nickname";
 import { handlePosten } from "./handlers/posten";
 import { handleEinstellungen } from "./handlers/einstellungen";
 import { handleRp } from "./handlers/rp";
@@ -69,6 +70,8 @@ export default {
     // Läuft jede Minute: Massen-Rollenvergabe weiterführen, alles andere nur alle 10 Minuten.
     ctx.waitUntil(processRoleJobs(env));
     const minute = new Date(_event.scheduledTime).getUTCMinutes();
+    // Team-Kürzel im Nickname ("N |" / "ABM |") abgleichen – eigener Takt, damit die Anfragen-Grenze pro Lauf reicht
+    if (minute % 10 === 5) ctx.waitUntil(syncNicknames(env));
     if (minute % 10 !== 0) return;
     ctx.waitUntil(scheduledLeaderboards(env));
     // Abgelaufene Warns stündlich prüfen

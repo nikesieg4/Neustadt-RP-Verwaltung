@@ -1,6 +1,7 @@
 import type { Env } from "../env";
 import { button, ButtonStyle, Colors, deferred, discord, displayName, hasPerm, modal, modalValues, Perm, reply, row, userId, type Interaction } from "../discord";
 import { getConfig, isTeam } from "../config";
+import { setPrefix } from "./nickname";
 
 interface Abmeldung { id: number; guild_id: string; user_id: string; user_name: string; von: number; bis: number; grund: string; thread_id: string | null; message_id: string | null; status: string }
 
@@ -85,6 +86,7 @@ async function beenden(env: Env, a: Abmeldung, status: "zurueck" | "abgelaufen")
     }).catch(() => {});
     await discord(env, "PATCH", `/channels/${a.thread_id}`, { archived: true }).catch(() => {});
   }
+  await setPrefix(env, a.guild_id, a.user_id, "auto"); // wieder "N | …"
 }
 
 export async function handleAbmeldung(env: Env, ctx: ExecutionContext, i: Interaction, action: string, arg?: string): Promise<Response> {
@@ -132,6 +134,10 @@ export async function handleAbmeldung(env: Env, ctx: ExecutionContext, i: Intera
       await env.DB.prepare("UPDATE absences SET thread_id = ?, message_id = ? WHERE id = ?")
         .bind(thread.id, thread.message?.id ?? thread.id, a!.id)
         .run();
+      if (von <= Date.now()) {
+        await setPrefix(env, guildId, userId(i), "ABM");
+        await env.DB.prepare("UPDATE absences SET nick_gesetzt = 1 WHERE id = ?").bind(a!.id).run();
+      }
       return `✅ Du bist vom **${fmtDate(von)}** bis **${fmtDate(bis)}** abgemeldet: <#${thread.id}>`;
     });
   }
@@ -155,6 +161,14 @@ export async function handleAbmeldung(env: Env, ctx: ExecutionContext, i: Intera
 
 /** Cron (stündlich): abgelaufene Abmeldungen beenden. */
 export async function expireAbmeldungen(env: Env) {
+  // Abmeldungen mit Startdatum in der Zukunft: Kürzel setzen, sobald sie beginnen
+  const { results: start } = await env.DB.prepare("SELECT id, guild_id, user_id FROM absences WHERE status = 'aktiv' AND nick_gesetzt = 0 AND von <= ? LIMIT 10")
+    .bind(Date.now())
+    .all<{ id: number; guild_id: string; user_id: string }>();
+  for (const a of start) {
+    await setPrefix(env, a.guild_id, a.user_id, "ABM");
+    await env.DB.prepare("UPDATE absences SET nick_gesetzt = 1 WHERE id = ?").bind(a.id).run();
+  }
   const { results } = await env.DB.prepare("SELECT * FROM absences WHERE status = 'aktiv' AND bis < ? LIMIT 20").bind(Date.now()).all<Abmeldung>();
   for (const a of results) {
     await beenden(env, a, "abgelaufen");

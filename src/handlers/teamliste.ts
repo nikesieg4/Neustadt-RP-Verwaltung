@@ -11,8 +11,9 @@ interface Role {
   color: number;
 }
 interface Member {
-  user: { id: string; bot?: boolean };
+  user: { id: string; bot?: boolean; username: string; global_name?: string | null };
   roles: string[];
+  nick?: string | null;
 }
 
 const MAX_PER_ROLE = 40;
