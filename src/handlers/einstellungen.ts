@@ -17,6 +17,7 @@ const SUB_TO_KEY: Record<string, ConfigKey> = {
   "schicht-rolle": "schicht_rolle",
   "schicht-log-kanal": "schicht_log_kanal",
   "abmeldung-forum": "abmeldung_forum",
+  "personalakten-forum": "personalakten_forum",
   "uprank-kanal": "uprank_kanal",
   "spielerlog-kanal": "spielerlog_kanal",
   "teamzaehler-kanal": "teamzaehler_kanal",

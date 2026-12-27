@@ -70,6 +70,7 @@
       { "type": 1, "name": "spielerlog-kanal", "description": "Kanal für Kick-/Bann-Logs der Ingame-Moderation.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0, 5] } ] },
       { "type": 1, "name": "uprank-kanal", "description": "Kanal für Uprank-/Downrank-Ankündigungen.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0, 5] } ] },
       { "type": 1, "name": "abmeldung-forum", "description": "Forum, in dem Abmeldungen als Beiträge erscheinen.", "options": [ { "type": 7, "name": "kanal", "description": "Forum-Kanal", "required": true, "channel_types": [15] } ] },
+      { "type": 1, "name": "personalakten-forum", "description": "Forum für Personalakten (ein Beitrag pro Teammitglied).", "options": [ { "type": 7, "name": "kanal", "description": "Forum-Kanal", "required": true, "channel_types": [15] } ] },
       { "type": 1, "name": "schicht-log-kanal", "description": "Log-Kanal für Schicht-Start und -Ende.", "options": [ { "type": 7, "name": "kanal", "description": "Kanal", "required": true, "channel_types": [0] } ] },
       { "type": 1, "name": "schicht-rolle", "description": "Nur diese Rolle darf Schichten erfassen (sonst alle).", "options": [ { "type": 8, "name": "rolle", "description": "Rolle", "required": true } ] },
       { "type": 1, "name": "server-code", "description": "Server-Code für die RP-Start-Nachricht.", "options": [ { "type": 3, "name": "code", "description": "z. B. 1bar2f7f", "required": true, "max_length": 50 } ] },
@@ -178,6 +179,14 @@
         { "type": 6, "name": "nutzer", "description": "Wer?", "required": true },
         { "type": 5, "name": "alle", "description": "Alle Warns entfernen", "required": false },
         { "type": 3, "name": "grund", "description": "Grund", "required": false, "max_length": 500 }
+      ] },
+      { "type": 1, "name": "einstellen", "description": "Stellt eine Person ins Team ein (Team-Rolle + Rang, legt Personalakte an).", "options": [
+        { "type": 6, "name": "nutzer", "description": "Wer?", "required": true },
+        { "type": 8, "name": "rang", "description": "Start-Rang", "required": true },
+        { "type": 3, "name": "grund", "description": "Notiz (optional)", "required": false, "max_length": 500 }
+      ] },
+      { "type": 1, "name": "akte", "description": "Zeigt (oder erstellt) die Personalakte einer Person.", "options": [
+        { "type": 6, "name": "nutzer", "description": "Wer?", "required": true }
       ] },
       { "type": 1, "name": "teamkick", "description": "Entfernt eine Person aus dem Team (alle Teamrollen weg).", "options": [
         { "type": 6, "name": "nutzer", "description": "Wer?", "required": true },

@@ -2,6 +2,7 @@ import type { Env } from "../env";
 import { Colors, deferred, discord, hasPerm, Perm, reply, userId, type Interaction } from "../discord";
 import { getConfig } from "../config";
 import { log } from "./log";
+import { akteEintrag, akteHolen } from "./akte";
 
 interface Role {
   id: string;
@@ -27,6 +28,8 @@ export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interactio
   if (sub.name === "warn" || sub.name === "unwarn") return warnCommand(env, ctx, i, sub.name, opts);
   if (sub.name === "zusatzrolle") return zusatzrolle(env, ctx, i, opts);
   if (sub.name === "teamkick") return teamkick(env, ctx, i, opts);
+  if (sub.name === "einstellen") return einstellen(env, ctx, i, opts);
+  if (sub.name === "akte") return akteLink(env, ctx, i, opts.nutzer);
 
   const typ = sub.name === "downrank" ? "downrank" : "uprank";
   const target: string = opts.nutzer;
@@ -106,9 +109,77 @@ export async function rangCommand(env: Env, ctx: ExecutionContext, i: Interactio
       embeds: [embed],
     });
     ctx.waitUntil(log(env, cfg, { ...embed, title: `${embed.title} (Log)` }));
+    ctx.waitUntil(akteEintrag(env, guildId, target, embed));
 
     const warn = failed.length ? `\n⚠️ Nicht geändert (Bot-Rolle zu niedrig?): ${list(failed)}` : "";
     return `✅ ${up ? "Uprank" : "Downrank"} für <@${target}> durchgeführt und in <#${channel}> angekündigt.${warn}`;
+  });
+}
+
+/** /rang einstellen: Team-Rolle + Rang vergeben, Akte anlegen */
+async function einstellen(env: Env, ctx: ExecutionContext, i: Interaction, opts: Record<string, any>): Promise<Response> {
+  const guildId = i.guild_id!;
+  const target: string = opts.nutzer;
+  const rang: string = opts.rang;
+  const grund: string | undefined = opts.grund;
+  if (target === userId(i)) return reply("⛔ Du kannst dich nicht selbst einstellen.");
+  return deferred(env, ctx, i, async () => {
+    const [roles, guild, member, cfg] = await Promise.all([
+      discord<Role[]>(env, "GET", `/guilds/${guildId}/roles`),
+      discord<{ owner_id: string }>(env, "GET", `/guilds/${guildId}`),
+      discord<{ roles: string[] }>(env, "GET", `/guilds/${guildId}/members/${target}`),
+      getConfig(env, guildId),
+    ]);
+    if (!cfg.team_rolle) return "⚙️ Keine Team-Rolle eingestellt (`/einstellungen team-rolle`).";
+    const levels = warnRoles(env);
+    const pos = new Map(roles.map((r) => [r.id, r]));
+    const myTop = Math.max(0, ...(i.member?.roles ?? []).map((r) => pos.get(r)?.position ?? 0));
+    const theirTop = Math.max(0, ...member.roles.filter((r) => !levels.includes(r)).map((r) => pos.get(r)?.position ?? 0));
+    const boss = guild.owner_id === userId(i) || hasPerm(i, Perm.ADMINISTRATOR);
+    const role = pos.get(rang);
+    if (!role || role.managed || rang === guildId) return `❌ ${mention(rang)} kann nicht vergeben werden.`;
+    if (!boss && role.position >= myTop) return `⛔ ${mention(rang)} steht gleich hoch oder über deiner höchsten Rolle.`;
+    if (!boss && theirTop >= myTop) return "⛔ Diese Person steht gleich hoch oder über dir.";
+    const reason = `Einstellung von ${userId(i)}${grund ? `: ${grund}` : ""}`.slice(0, 400);
+    const failed: string[] = [];
+    for (const r of [...new Set([cfg.team_rolle, rang])]) {
+      if (!member.roles.includes(r)) await discord(env, "PUT", `/guilds/${guildId}/members/${target}/roles/${r}`, undefined, reason).catch(() => failed.push(r));
+    }
+    if (failed.includes(rang)) return `❌ ${mention(rang)} konnte nicht vergeben werden (Bot-Rolle zu niedrig?).`;
+    const now = Date.now();
+    await env.DB.prepare(
+      "INSERT INTO rank_changes (guild_id, user_id, typ, vorher, nachher, hinzugefuegt, entfernt, grund, von, created_at) VALUES (?, ?, 'einstellung', NULL, ?, ?, '[]', ?, ?, ?)",
+    )
+      .bind(guildId, target, rang, JSON.stringify([cfg.team_rolle]), grund ?? null, userId(i), now)
+      .run();
+    const embed = {
+      title: "🎉┃Einstellung",
+      description: `Willkommen im Team, <@${target}>! 🎉`,
+      color: Colors.GREEN,
+      fields: [
+        { name: "Rang", value: mention(rang), inline: true },
+        { name: "Eingestellt von", value: `<@${userId(i)}>`, inline: true },
+        ...(grund ? [{ name: "Notiz", value: grund.slice(0, 1024), inline: false }] : []),
+      ],
+      footer: { text: "Neustadt RP • Teamverwaltung" },
+      timestamp: new Date(now).toISOString(),
+    };
+    const channel = cfg.uprank_kanal || i.channel_id!;
+    await discord(env, "POST", `/channels/${channel}/messages`, { content: `<@${target}>`, allowed_mentions: { users: [target] }, embeds: [embed] });
+    ctx.waitUntil(log(env, cfg, { ...embed, title: "🎉┃Einstellung (Log)" }));
+    ctx.waitUntil(akteEintrag(env, guildId, target, embed, { seit: now, neuSeit: true }));
+    return `✅ <@${target}> wurde als ${mention(rang)} eingestellt und in <#${channel}> begrüßt.${failed.length ? `\n⚠️ Nicht vergeben: ${list(failed)}` : ""}`;
+  });
+}
+
+/** /rang akte: Link zur Personalakte (legt sie an, falls nötig) */
+async function akteLink(env: Env, ctx: ExecutionContext, i: Interaction, target: string): Promise<Response> {
+  const cfg = await getConfig(env, i.guild_id!);
+  if (!cfg.personalakten_forum) return reply("⚙️ Personalakten sind noch nicht eingerichtet (`/einstellungen personalakten-forum`).");
+  return deferred(env, ctx, i, async () => {
+    const first = await env.DB.prepare("SELECT MIN(created_at) AS t FROM rank_changes WHERE guild_id = ? AND user_id = ?").bind(i.guild_id, target).first<number>("t");
+    const akte = await akteHolen(env, i.guild_id!, target, first ?? undefined);
+    return akte ? `🗂️ Personalakte von <@${target}>: <#${akte.thread_id}>` : "❌ Akte konnte nicht angelegt werden.";
   });
 }
 
@@ -166,6 +237,7 @@ async function teamkick(env: Env, ctx: ExecutionContext, i: Interaction, opts: R
     const channel = cfg.uprank_kanal || i.channel_id!;
     await discord(env, "POST", `/channels/${channel}/messages`, { content: `<@${target}>`, allowed_mentions: { users: [target] }, embeds: [embed] });
     ctx.waitUntil(log(env, cfg, { ...embed, title: "🚪┃Teamkick (Log)" }));
+    ctx.waitUntil(akteEintrag(env, guildId, target, embed));
     return `✅ <@${target}> wurde aus dem Team entfernt und in <#${channel}> angekündigt.${failed.length ? `\n⚠️ Nicht entfernt (Bot-Rolle zu niedrig?): ${list(failed)}` : ""}`;
   });
 }
@@ -204,13 +276,13 @@ async function zusatzrolle(env: Env, ctx: ExecutionContext, i: Interaction, opts
       .bind(guildId, target, JSON.stringify(entfernen ? [] : [rolle]), JSON.stringify(entfernen ? [rolle] : []), grund ?? null, userId(i), Date.now())
       .run();
     const cfg = await getConfig(env, guildId);
-    ctx.waitUntil(
-      log(env, cfg, {
-        title: entfernen ? "➖ Zusatzrolle entfernt" : "➕ Zusatzrolle vergeben",
-        description: `${mention(rolle)} ${entfernen ? "von" : "an"} <@${target}> • durch <@${userId(i)}>${grund ? `\n**Grund:** ${grund}` : ""}`,
-        color: entfernen ? Colors.ORANGE : Colors.GREEN,
-      }),
-    );
+    const zEmbed = {
+      title: entfernen ? "➖ Zusatzrolle entfernt" : "➕ Zusatzrolle vergeben",
+      description: `${mention(rolle)} ${entfernen ? "von" : "an"} <@${target}> • durch <@${userId(i)}>${grund ? `\n**Grund:** ${grund}` : ""}`,
+      color: entfernen ? Colors.ORANGE : Colors.GREEN,
+    };
+    ctx.waitUntil(log(env, cfg, zEmbed));
+    ctx.waitUntil(akteEintrag(env, guildId, target, zEmbed));
     return `✅ <@${target}> ${entfernen ? "wurde" : "hat"} ${mention(rolle)} ${entfernen ? "entfernt" : "bekommen"}.`;
   });
 }
@@ -229,6 +301,9 @@ async function verlauf(env: Env, guildId: string, target: string): Promise<Respo
     ].filter(Boolean).join(" ");
     if (r.typ === "warn" || r.typ === "unwarn") {
       return `${r.typ === "warn" ? "⚠️" : "✅"} <t:${Math.floor(r.created_at / 1000)}:d> ${r.typ === "warn" ? "Warn" : "Warn entfernt"}: ${r.vorher ? mention(r.vorher) : "–"} ➜ ${r.nachher ? mention(r.nachher) : "–"} • von <@${r.von}>${r.grund ? `\n  *${r.grund.slice(0, 100)}*` : ""}`;
+    }
+    if (r.typ === "einstellung") {
+      return `🎉 <t:${Math.floor(r.created_at / 1000)}:d> Eingestellt als ${r.nachher ? mention(r.nachher) : "–"} • von <@${r.von}>`;
     }
     if (r.typ === "teamkick") {
       return `🚪 <t:${Math.floor(r.created_at / 1000)}:d> Teamkick ${extra} • von <@${r.von}>${r.grund ? `\n  *${r.grund.slice(0, 100)}*` : ""}`;
@@ -386,6 +461,7 @@ async function warnCommand(env: Env, ctx: ExecutionContext, i: Interaction, acti
       embeds: [full],
     });
     ctx.waitUntil(log(env, cfg, { ...full, title: `${full.title} (Log)` }));
+    ctx.waitUntil(akteEintrag(env, guildId, target, embed));
     return `✅ ${action === "warn" ? `Warn ${next}/3` : "Warn entfernt"} für <@${target}> und in <#${channel}> angekündigt.${teamNote}`;
   });
 }
@@ -423,7 +499,7 @@ export async function expireWarns(env: Env) {
      WHERE rc.typ IN ('warn', 'unwarn') AND rc.nachher IS NOT NULL
        AND ((rc.nachher != ? AND COALESCE(rc.ablauf, rc.created_at + ?) < ?) OR (rc.nachher = ? AND rc.ablauf IS NOT NULL AND rc.ablauf < ?))
        AND rc.id = (SELECT MAX(r2.id) FROM rank_changes r2 WHERE r2.guild_id = rc.guild_id AND r2.user_id = rc.user_id AND r2.typ IN ('warn', 'unwarn'))
-     LIMIT 20`,
+     LIMIT 3`,
   )
     .bind(levels[2], WARN_ABLAUF_MS, now, levels[2], now)
     .all<{ guild_id: string; user_id: string; nachher: string; entfernt: string }>();
@@ -476,6 +552,7 @@ export async function expireWarns(env: Env) {
         color: Colors.GREEN,
       };
       await log(env, cfg, embed);
+      await akteEintrag(env, r.guild_id, r.user_id, embed);
       if (sperreEnde && roles && cfg.uprank_kanal) {
         await discord(env, "POST", `/channels/${cfg.uprank_kanal}/messages`, {
           content: `<@${r.user_id}>`, allowed_mentions: { users: [r.user_id] },

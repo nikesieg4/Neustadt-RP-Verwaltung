@@ -3,8 +3,8 @@ import { button, ButtonStyle, Colors, json, reply, ResponseType, row, type Inter
 import { checkRolle } from "../berechtigungen";
 import { rangCommand } from "./rang";
 
-type Aktion = "uprank" | "downrank" | "warn" | "unwarn" | "teamkick";
-const AKTIONEN: Aktion[] = ["uprank", "downrank", "warn", "unwarn", "teamkick"];
+type Aktion = "einstellen" | "uprank" | "downrank" | "warn" | "unwarn" | "teamkick";
+const AKTIONEN: Aktion[] = ["einstellen", "uprank", "downrank", "warn", "unwarn", "teamkick"];
 
 export function teampanelMessage() {
   return {
@@ -13,12 +13,13 @@ export function teampanelMessage() {
         title: "🗂️┃Team-Verwaltung – Neustadt RP",
         description:
           "Hier verwaltet die Leitung das Team. Klick auf eine Aktion, wähl die Person aus und füll das Formular aus.\n\n" +
+          "🎉 **Einstellen**: Neues Teammitglied aufnehmen (Team-Rolle + Rang, Personalakte)\n" +
           "📈 **Uprank**: Befördern (neuer Rang, optional Zusatzrollen)\n" +
           "📉 **Downrank**: Zurückstufen (neuer Rang, optional Rollen entfernen)\n" +
           "⚠️ **Warn**: Teamwarn geben (3. Warn = Teamsperre)\n" +
           "✅ **Unwarn**: Warn entfernen\n" +
           "🚪 **Teamkick**: Aus dem Team entfernen (alle Teamrollen weg)\n\n" +
-          "Alles wird angekündigt, geloggt und steht in `/rang verlauf`.",
+          "Alles wird angekündigt, geloggt und in der Personalakte vermerkt.",
         color: Colors.BLUE,
         footer: { text: "Neustadt RP • Teamverwaltung" },
       },
@@ -30,7 +31,10 @@ export function teampanelMessage() {
         button("teampanel:warn", "Warn", ButtonStyle.DANGER, "⚠️"),
         button("teampanel:unwarn", "Unwarn", ButtonStyle.PRIMARY, "✅"),
       ),
-      row(button("teampanel:teamkick", "Teamkick", ButtonStyle.DANGER, "🚪")),
+      row(
+        button("teampanel:einstellen", "Einstellen", ButtonStyle.SUCCESS, "🎉"),
+        button("teampanel:teamkick", "Teamkick", ButtonStyle.DANGER, "🚪"),
+      ),
     ],
   };
 }
@@ -50,7 +54,7 @@ const text = (id: string, t: string, required: boolean, style: 1 | 2 = 1, max = 
 
 function formular(aktion: Aktion) {
   const titel: Record<Aktion, string> = {
-    uprank: "📈 Uprank", downrank: "📉 Downrank", warn: "⚠️ Teamwarn", unwarn: "✅ Warn entfernen", teamkick: "🚪 Teamkick",
+    einstellen: "🎉 Einstellen", uprank: "📈 Uprank", downrank: "📉 Downrank", warn: "⚠️ Teamwarn", unwarn: "✅ Warn entfernen", teamkick: "🚪 Teamkick",
   };
   let components: unknown[];
   if (aktion === "uprank" || aktion === "downrank") {
@@ -64,6 +68,8 @@ function formular(aktion: Aktion) {
         : rolle("entfernen", "Weitere Rollen entfernen (optional)", false, 3),
       text("grund", "Grund (optional)", false, 2),
     ];
+  } else if (aktion === "einstellen") {
+    components = [nutzer(), rolle("rang", "Start-Rang", true), text("grund", "Notiz (optional)", false, 2)];
   } else if (aktion === "warn") {
     components = [
       nutzer(),
@@ -129,6 +135,8 @@ export async function handleTeampanel(env: Env, ctx: ExecutionContext, i: Intera
     const prefix = aktion === "uprank" ? "zusatz" : "entfernen";
     options.push(...opt("nachher", eins(v.nachher)), ...opt("vorher", eins(v.vorher)));
     extra.forEach((r, n) => options.push({ name: `${prefix}${n + 1}`, value: r }));
+  } else if (aktion === "einstellen") {
+    options.push(...opt("rang", eins(v.rang)));
   } else if (aktion === "warn") {
     const ablauf = zahl(v.ablauf_tage);
     const sperre = zahl(v.sperre_tage);
